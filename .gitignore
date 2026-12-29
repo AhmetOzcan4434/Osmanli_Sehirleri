@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Backup archive
+kiz-kulesi-proje-mevcut.zip
+
+# Agent / teamwork temporary files
+.agents/
+
+# Build output
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment variables
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / Editor
+.vscode/
+.idea/
