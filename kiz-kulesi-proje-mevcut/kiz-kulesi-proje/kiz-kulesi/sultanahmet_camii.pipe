@@ -1,0 +1,1025 @@
+# Sultanahmet Camii (Blue Mosque, Istanbul, 1609-1616, Sedefkar Mehmed Aga) - v2
+# 1:1 Real-World Metric Scale (units: meters, Z-up, base flush at z = 0.00 m)
+# Orientation:
+#   -Y (Front) = NW Courtyard Entrance (Tac Kapi) & 2-serefe front minarets
+#   +Y (Back)  = SE Qibla Wall & Prayer Hall (Harim) with 4 tall 3-serefe minarets
+#   -X / +X    = SW / NE lateral elevations with 2-story 6-bay arched galleries
+# Dimensions: ~68.6 m (X) x ~126.4 m (Y) x 64.0 m (Z, tall minaret finials)
+
+units("m")
+
+# ==============================================================================
+# MASTER ELEVATIONS & COORDINATES (meters)
+# ==============================================================================
+z_base = 0.00    # Ground datum (flush for unified city map)
+z_pl   = 1.60    # Elevated limestone mosque & courtyard platform top
+z_avlu = 1.72    # Inner courtyard marble paving level
+
+hy     = 30.00   # Prayer hall (harim) center Y (y = -2.0 .. +62.0)
+cy     = -30.00  # Courtyard (avlu) center Y (y = -58.0 .. -2.0)
+
+# ==============================================================================
+# GEOMETRY HELPERS
+# ==============================================================================
+def rect_pts(x0, y0, x1, y1) = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def poly_n(cx, cy, r, n) = [(cx + r * cos(2 * pi * i / n), cy + r * sin(2 * pi * i / n)) for i in range(n)]
+def poly_n_rot(cx, cy, r, n, a0) = [(cx + r * cos(2 * pi * i / n + a0), cy + r * sin(2 * pi * i / n + a0)) for i in range(n)]
+
+# Pointed Ottoman arch cutter along Y (width w in X, depth d in Y, height h in Z)
+def p_arch_y(w, h, d) = loft([
+  (0.0,      rect_pts(-w / 2, -d / 2, w / 2, d / 2)),
+  (h * 0.56, rect_pts(-w / 2, -d / 2, w / 2, d / 2)),
+  (h * 0.72, rect_pts(-w * 0.42, -d / 2, w * 0.42, d / 2)),
+  (h * 0.86, rect_pts(-w * 0.25, -d / 2, w * 0.25, d / 2)),
+  (h,        rect_pts(-0.08, -d / 2, 0.08, d / 2))
+], segs=8)
+
+# Pointed Ottoman arch cutter along X (width w in Y, depth d in X, height h in Z)
+def p_arch_x(w, h, d) = loft([
+  (0.0,      rect_pts(-d / 2, -w / 2, d / 2, w / 2)),
+  (h * 0.56, rect_pts(-d / 2, -w / 2, d / 2, w / 2)),
+  (h * 0.72, rect_pts(-d / 2, -w * 0.42, d / 2, w * 0.42)),
+  (h * 0.86, rect_pts(-d / 2, -w * 0.25, d / 2, w * 0.25)),
+  (h,        rect_pts(-d / 2, -0.08, d / 2, 0.08))
+], segs=8)
+
+# Classical Ottoman hemispherical lead dome loft (radius r, height h, base at z0)
+def dome_loft(cx, cy, r, h, z0, n) = loft([
+  (z0,            poly_n(cx, cy, r * 1.00, n)),
+  (z0 + h * 0.20, poly_n(cx, cy, r * 0.97, n)),
+  (z0 + h * 0.42, poly_n(cx, cy, r * 0.88, n)),
+  (z0 + h * 0.63, poly_n(cx, cy, r * 0.73, n)),
+  (z0 + h * 0.80, poly_n(cx, cy, r * 0.52, n)),
+  (z0 + h * 0.93, poly_n(cx, cy, r * 0.26, n)),
+  (z0 + h,        poly_n(cx, cy, r * 0.05, n))
+], segs=n)
+
+# Refined gilded Ottoman alem finial (base at z0, total height h)
+def alem_finial(z0, h) = (
+  cone(h * 0.13, h * 0.028, h * 0.16, segs=12, z0=z0)
+  | add(cyl(h * 0.018, h * 0.94, segs=10, z0=z0 + h * 0.05))
+  | add(sphere(h * 0.062, segs=12) | move(0, 0, z0 + h * 0.34))
+  | add(sphere(h * 0.046, segs=12) | move(0, 0, z0 + h * 0.58))
+  | add(sphere(h * 0.032, segs=12) | move(0, 0, z0 + h * 0.78))
+  | add(cyl(h * 0.058, h * 0.018, segs=12, axis=y, at=(0, 0, z0 + h * 0.93)))
+  | mat("gold_alem", color=(0.86, 0.71, 0.24), metallic=0.88, roughness=0.22)
+)
+
+# ==============================================================================
+# 1. ELEVATED PLATFORM PLINTH, COURTYARD MARBLE PAVING & ENTRANCE STAIRS
+# ==============================================================================
+mosque_plinth = box(65.6, 121.6, z_pl, z0=z_base, at=(0, 2.0, 0))
+  | mat("limestone_plinth", color=(0.76, 0.73, 0.68), roughness=0.84)
+
+courtyard_paving = box(61.6, 55.2, 0.14, z0=z_pl - 0.02, at=(0, cy, 0))
+  | mat("marmara_marble", color=(0.87, 0.85, 0.81), roughness=0.56)
+
+# NW Main Entrance Portal Marble Steps (y = -58.8 .. -62.0, z = 0.0 .. 1.60)
+nw_stairs = (
+  box(11.6, 3.4, 0.32, z0=0.00, at=(0, -60.4, 0))
+  | add(box(10.8, 2.8, 0.32, z0=0.32, at=(0, -60.1, 0)))
+  | add(box(10.0, 2.2, 0.32, z0=0.64, at=(0, -59.8, 0)))
+  | add(box( 9.2, 1.6, 0.32, z0=0.96, at=(0, -59.5, 0)))
+  | add(box( 8.4, 1.0, 0.32, z0=1.28, at=(0, -59.2, 0)))
+  | mat("marmara_marble", color=(0.85, 0.83, 0.79), roughness=0.62)
+)
+
+# Side Courtyard Portal Steps (East +X and West -X at y = cy)
+_side_stairs_proto = (
+  box(2.0, 8.2, 0.40, z0=0.00, at=(0.8, 0, 0))
+  | add(box(1.5, 7.4, 0.40, z0=0.40, at=(0.55, 0, 0)))
+  | add(box(1.0, 6.6, 0.40, z0=0.80, at=(0.30, 0, 0)))
+  | add(box(0.5, 5.8, 0.40, z0=1.20, at=(0.05, 0, 0)))
+  | mat("marmara_marble", color=(0.85, 0.83, 0.79), roughness=0.62)
+)
+inst(_side_stairs_proto,
+  at=[(32.8, cy, 0), (-32.8, cy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="courtyard_side_stairs")
+
+# ==============================================================================
+# 2. STEPPED PYRAMIDAL HARIM (PRAYER HALL) MASSING & ICONIC SIDE ELEVATIONS
+#    (Eliminates flat 22m shoebox: outer aisles at 16.0m, tympana at 18.8m,
+#     central pier square at 24.8m -> cascading seamlessly into domes!)
+# ==============================================================================
+# Lower & mid outer harim envelope (64.0 x 64.0 m, z = 1.60 .. 16.00 m)
+_qibla_lo = [(-24.0 + i * 6.0, 61.8, 4.1) for i in range(9)]
+_qibla_mi = [(-24.0 + i * 6.0, 61.8, 8.4) for i in range(9)]
+_qibla_hi = [(-22.0 + i * 5.5, 61.8, 12.2) for i in range(9)]
+
+# Son Cemaat Yeri (courtyard-facing harim wall y = -2.0) 9-bay openings (Ref #4!)
+_scy_win_lo = [(-26.4, -1.8, 4.15), (-13.2, -1.8, 4.15), (13.2, -1.8, 4.15), (26.4, -1.8, 4.15)]
+_scy_win_hi = [
+  (-26.4, -1.8, 6.65), (-19.8, -1.8, 6.65), (-13.2, -1.8, 6.65), (-6.6, -1.8, 6.65),
+  (  6.6, -1.8, 6.65), ( 13.2, -1.8, 6.65), ( 19.8, -1.8, 6.65), (26.4, -1.8, 6.65)
+]
+
+harim_lower_aisles = box(64.0, 64.0, 14.40, z0=z_pl, at=(0, hy, 0))
+  # Recessed 2-story lateral gallery bays on East & West (between main buttress piers, y = 14.2 .. 45.8)
+  | cut(box(4.2, 31.6, 9.4, z0=z_pl, at=(30.2, hy, 0)))
+  | cut(box(4.2, 31.6, 9.4, z0=z_pl, at=(-30.2, hy, 0)))
+  # Flanking recessed pointed blind arches on East & West corner bays (Ref #2!)
+  | cut(p_arch_x(6.2, 5.2, 1.4), at=[( 31.8, 6.2, 10.2), ( 31.8, 53.8, 10.2)])
+  | cut(p_arch_x(6.2, 5.2, 1.4), at=[(-31.8, 6.2, 10.2), (-31.8, 53.8, 10.2)])
+  # Lower rectangular windows on East & West corner bays
+  | cut(box(2.2, 1.65, 2.35), at=[
+      ( 31.8, 4.4, 4.0), ( 31.8, 8.0, 4.0), ( 31.8, 52.0, 4.0), ( 31.8, 55.6, 4.0),
+      (-31.8, 4.4, 4.0), (-31.8, 8.0, 4.0), (-31.8, 52.0, 4.0), (-31.8, 55.6, 4.0)
+    ])
+  # Qibla (+Y, y = 62.0) multi-tier windows
+  | cut(box(1.85, 2.2, 2.55), at=_qibla_lo)
+  | cut(p_arch_y(1.85, 3.0, 2.2), at=_qibla_mi)
+  | cut(p_arch_y(2.15, 3.3, 2.2), at=_qibla_hi)
+  # Projecting Mihrab Apse Bay on Qibla (+Y) center
+  | add(box(14.4, 2.2, 14.0, z0=z_pl, at=(0, 62.8, 0)))
+  | cut(p_arch_y(2.0, 3.2, 2.4), at=[(-4.0, 63.6, 8.4), (0.0, 63.6, 8.4), (4.0, 63.6, 8.4)])
+  # Son Cemaat Yeri (-Y, y = -2.0): deep central Harim Cumle Kapisi vestibule (kapi araligi)
+  | cut(box(3.4, 4.8, 5.1, z0=z_pl, at=(0, -0.4, 0)))
+  # 2 Flanking lateral harim doorways (yan kapilar at x = +-19.8)
+  | cut(box(2.4, 3.2, 4.1, z0=z_pl, at=(-19.8, -1.2, 0)))
+  | cut(box(2.4, 3.2, 4.1, z0=z_pl, at=( 19.8, -1.2, 0)))
+  # 2 Recessed mihrabiye prayer niches flanking the central portal (x = +-6.6)
+  | cut(p_arch_y(2.0, 4.2, 1.4), at=[(-6.6, -1.9, z_pl + 0.35), (6.6, -1.9, z_pl + 0.35)])
+  # Son Cemaat Yeri lower rectangular windows & upper pointed-arch windows (Ref #4!)
+  | cut(box(1.85, 2.2, 2.55), at=_scy_win_lo)
+  | cut(p_arch_y(1.85, 3.15, 2.2), at=_scy_win_hi)
+  # Molded limestone eaves cornice around z = 16.0 m outer aisles
+  | add(box(64.6, 64.6, 0.45, z0=15.75, at=(0, hy, 0)))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+
+# Dark interior backing for lower rectangular barred windows & gallery shadows
+# (Deep vestibule cutout at x=0 and yan kapilar cutouts at x=+-19.8 keep walkthrough open!)
+harim_lower_dark = box(60.4, 61.2, 9.6, z0=z_pl + 0.1, at=(0, hy, 0))
+  | cut(box(3.2, 4.4, 5.0, z0=z_pl, at=(0, -0.2, 0)))
+  | cut(box(2.2, 2.4, 4.0, z0=z_pl, at=(-19.8, -0.8, 0)))
+  | cut(box(2.2, 2.4, 4.0, z0=z_pl, at=( 19.8, -0.8, 0)))
+  | mat("window_dark", color=(0.18, 0.20, 0.22), roughness=0.72)
+
+# Pale-stone pierced window lattice backing (alci sebeke, Ref #2 & #5 - NOT pitch black!)
+harim_lattice_backing = box(61.8, 62.4, 6.2, z0=9.6, at=(0, hy, 0))
+  | add(box(12.2, 1.2, 7.2, z0=7.6, at=(0, 62.4, 0)))
+  | mat("window_lattice", color=(0.64, 0.62, 0.57), roughness=0.82)
+
+# --- MONUMENTAL INNER MOSQUE PORTAL (HARIM CUMLE KAPISI / IC KAPI, y = -2.0, Ref #4!) ---
+# Projecting Marmara marble pishtaq frame with pilasters, cornice & stepped muqarnas kavsara
+harim_inner_portal = (
+  box(6.2, 1.9, 9.35, z0=z_pl, at=(0, -2.35, 0))
+  # Deep recessed portal niche (width 3.8 m, height 8.0 m)
+  | cut(box(3.8, 1.5, 8.0, z0=z_pl, at=(0, -2.85, 0)))
+  # 4 stepped stalactite muqarnas kavsara hood tiers above doorway (z = 6.95 .. 9.55 m)
+  | add(box(3.8, 0.36, 0.65, z0=8.95, at=(0, -2.42, 0)))
+  | add(box(3.1, 0.44, 0.65, z0=8.32, at=(0, -2.38, 0)))
+  | add(box(2.4, 0.52, 0.65, z0=7.70, at=(0, -2.34, 0)))
+  | add(box(1.7, 0.58, 0.62, z0=7.10, at=(0, -2.30, 0)))
+  # Full open walkthrough doorway into harim vestibule (width 3.2 m, height 5.0 m)
+  | cut(box(3.2, 3.2, 5.0, z0=z_pl - 0.05, at=(0, -2.20, 0)))
+  # Molded corner pilasters & horizontal pishtaq cornice beneath central portico vault
+  | add(box(0.62, 2.2, 9.35, z0=z_pl, at=(-3.02, -2.35, 0)))
+  | add(box(0.62, 2.2, 9.35, z0=z_pl, at=( 3.02, -2.35, 0)))
+  | add(box(6.9, 2.4, 0.42, z0=10.58, at=(0, -2.35, 0)))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.52)
+)
+
+# Gold-framed dark-green calligraphic kitabe panels on Harim Cumle Kapisi
+harim_portal_kitabe = (
+  box(4.2, 0.16, 0.92, at=(0, -3.32, 10.05))
+  | add(box(3.0, 0.16, 0.72, at=(0, -2.18, 6.72)))
+  | mat("kitabe_green", color=(0.11, 0.22, 0.16), roughness=0.44)
+)
+harim_portal_kitabe_gold = (
+  box(4.4, 0.12, 1.06, at=(0, -3.29, 10.05))
+  | add(box(3.2, 0.12, 0.86, at=(0, -2.15, 6.72)))
+  | mat("gold_alem", color=(0.85, 0.70, 0.25), metallic=0.84, roughness=0.25)
+)
+
+# Marble threshold step (esik) & warm dark interior vestibule lining (y = -3.6 .. +2.0)
+harim_portal_threshold = (
+  box(4.6, 5.6, 0.20, z0=z_pl, at=(0, -0.9, 0))
+  | add(box(3.6, 4.2, 0.12, z0=z_pl + 0.18, at=(0, -0.3, 0)))
+  | mat("marmara_marble", color=(0.87, 0.85, 0.81), roughness=0.54)
+)
+harim_vestibule_lining = (
+  box(3.6, 4.2, 5.2, z0=z_pl, at=(0, -0.1, 0))
+  | cut(box(3.15, 4.6, 4.85, z0=z_pl + 0.12, at=(0, -0.2, 0)))
+  | add(box(3.5, 0.4, 5.2, z0=z_pl, at=(0, 1.95, 0)))
+  | mat("vestibule_stone", color=(0.36, 0.34, 0.31), roughness=0.78)
+)
+
+# Ornate Double-Leaf Ottoman Kundekari Walnut-and-Bronze Inner Mosque Doors (ajar ~70 deg inward!)
+_kundekari_leaf = (
+  # Walnut timber door leaf (hinge at x=0, extends along +X to w=1.48 m)
+  box(1.48, 0.14, 4.65, z0=z_pl + 0.22, at=(0.74, 0, 0))
+  | mat("kundekari_wood", color=(0.27, 0.16, 0.09), roughness=0.56)
+)
+_kundekari_bronze = (
+  # Carved geometric bronze/wood relief panels, bosses & ring knocker on both faces
+  box(1.12, 0.18, 1.35, at=(0.74, 0, z_pl + 1.15))
+  | add(box(1.12, 0.18, 1.45, at=(0.74, 0, z_pl + 2.85)))
+  | add(box(1.12, 0.18, 0.65, at=(0.74, 0, z_pl + 4.20)))
+  | add(cyl(0.11, 0.24, segs=12, axis=y, at=(1.18, 0, z_pl + 2.05)))
+  | mat("bronze_relief", color=(0.58, 0.44, 0.20), metallic=0.78, roughness=0.32)
+)
+inst(_kundekari_leaf,
+  at=[(-1.50, -1.95, 0), (1.50, -1.95, 0)],
+  rot=[(0, 0, 70), (0, 0, 110)],
+  name="harim_inner_doors")
+inst(_kundekari_bronze,
+  at=[(-1.50, -1.95, 0), (1.50, -1.95, 0)],
+  rot=[(0, 0, 70), (0, 0, 110)],
+  name="harim_inner_door_reliefs")
+
+# 2 Flanking Lateral Harim Doors (Yan Kapilar at x = +-19.8, y = -2.0)
+_yan_kapi_frame = (
+  box(3.4, 0.85, 5.1, z0=z_pl)
+  | cut(box(2.3, 1.4, 4.05, z0=z_pl))
+  | add(box(3.7, 1.05, 0.32, z0=z_pl + 4.95))
+  | add(box(2.9, 1.2, 0.18, z0=z_pl, at=(0, -0.35, 0)))
+  | mat("marmara_marble", color=(0.87, 0.85, 0.81), roughness=0.54)
+)
+_yan_kapi_doors = (
+  box(1.08, 0.12, 3.92, z0=z_pl + 0.14, at=(-0.56, 0.15, 0))
+  | add(box(1.08, 0.12, 3.92, z0=z_pl + 0.14, at=(0.56, 0.15, 0)))
+  | mat("kundekari_wood", color=(0.27, 0.16, 0.09), roughness=0.56)
+)
+inst(_yan_kapi_frame, at=[(-19.8, -2.15, 0), (19.8, -2.15, 0)], name="harim_side_door_frames")
+inst(_yan_kapi_doors, at=[(-19.8, -2.05, 0), (19.8, -2.05, 0)], name="harim_side_doors")
+
+# 2 Carved Marble Mihrabiye Prayer Niches flanking central portal (x = +-6.6, y = -2.0, Ref #4!)
+_mihrabiye_proto = (
+  box(2.7, 0.65, 4.9, z0=z_pl)
+  | cut(p_arch_y(1.85, 3.95, 0.95) | move(0, -0.15, z_pl + 0.30))
+  | add(box(2.95, 0.82, 0.28, z0=z_pl + 4.78))
+  | add(cyl(0.11, 2.55, segs=10, z0=z_pl + 0.30, at=(-0.94, -0.25, 0)))
+  | add(cyl(0.11, 2.55, segs=10, z0=z_pl + 0.30, at=( 0.94, -0.25, 0)))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.52)
+)
+inst(_mihrabiye_proto, at=[(-6.6, -2.10, 0), (6.6, -2.10, 0)], name="son_cemaat_mihrabiyes")
+
+# Son Cemaat Yeri 2-Tier Window Surrounds, Grilles, Pale Lattice & Almasik Voussoirs (y = -2.0)
+_scy_frame = (
+  box(2.22, 0.16, 2.92)
+  | cut(box(1.82, 0.40, 2.52))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.56)
+)
+_scy_lat = box(1.75, 0.22, 2.85) | mat("window_lattice", color=(0.66, 0.63, 0.58), roughness=0.82)
+_scy_vous = (
+  box(0.32, 0.12, 0.34, at=(-0.92, 0, 2.00))
+  | add(box(0.32, 0.12, 0.34, at=( 0.92, 0, 2.00)))
+  | add(box(0.34, 0.12, 0.32, at=(-0.62, 0, 2.66)))
+  | add(box(0.34, 0.12, 0.32, at=( 0.62, 0, 2.66)))
+  | add(box(0.36, 0.12, 0.30, at=( 0.00, 0, 3.12)))
+  | mat("terracotta_voussoir", color=(0.58, 0.33, 0.26), roughness=0.74)
+)
+inst(_scy_frame, at=[(-26.4, -2.02, 4.15), (-13.2, -2.02, 4.15), (13.2, -2.02, 4.15), (26.4, -2.02, 4.15)], name="scy_win_frames")
+inst(_scy_lat, at=[
+  (-26.4, -1.55, 8.05), (-19.8, -1.55, 8.05), (-13.2, -1.55, 8.05), (-6.6, -1.55, 8.05),
+  (  6.6, -1.55, 8.05), ( 13.2, -1.55, 8.05), ( 19.8, -1.55, 8.05), (26.4, -1.55, 8.05)
+], name="scy_win_hi")
+inst(_scy_vous, at=[
+  (-26.4, -2.02, 6.65), (-19.8, -2.02, 6.65), (-13.2, -2.02, 6.65), (-6.6, -2.02, 6.65),
+  (  6.6, -2.02, 6.65), ( 13.2, -2.02, 6.65), ( 19.8, -2.02, 6.65), (26.4, -2.02, 6.65)
+], name="scy_voussoirs")
+
+# --- 4 AXIAL GREAT TYMPANUM WALLS (KALKAN DUVARLARI, z = 11.8 .. 18.8 m) ---
+# East & West Great Tympana (framed between the projecting vertical buttress piers, Ref #2!)
+_ew_tymp_wall = (
+  box(3.4, 34.4, 7.0, z0=11.8, at=(0, 0, 0))
+  # 3 recessed pointed blind arches (wide central arch + 2 flanking arches, Ref #2!)
+  | cut(p_arch_x(9.4, 5.8, 1.8) | move(1.4,   0.0, 12.1))
+  | cut(p_arch_x(6.6, 4.8, 1.8), at=[(1.4, -9.8, 12.1), (1.4, 9.8, 12.1)])
+  # Molded upper cornice & parapet cap
+  | add(box(3.8, 35.0, 0.42, z0=18.55, at=(0, 0, 0)))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+)
+inst(_ew_tymp_wall,
+  at=[(30.3, hy, 0), (-30.3, hy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="harim_ew_tympana")
+
+# Pale-stone pierced lattice window mullions inside the 3 East/West tympanum arches (Ref #2!)
+_tymp_win_group = (
+  # 3 arched lattice windows inside wide central arch
+  p_arch_x(1.9, 3.6, 0.35) | move(0, -2.5, 12.4)
+  | add(p_arch_x(2.2, 4.4, 0.35) | move(0,  0.0, 12.4))
+  | add(p_arch_x(1.9, 3.6, 0.35) | move(0,  2.5, 12.4))
+  # 2 arched lattice windows inside each flanking arch
+  | add(p_arch_x(1.8, 3.4, 0.35) | move(0, -11.2, 12.4))
+  | add(p_arch_x(1.8, 3.4, 0.35) | move(0,  -8.4, 12.4))
+  | add(p_arch_x(1.8, 3.4, 0.35) | move(0,   8.4, 12.4))
+  | add(p_arch_x(1.8, 3.4, 0.35) | move(0,  11.2, 12.4))
+  # Paired lattice windows inside outer flanking corner blind arches
+  | add(p_arch_x(1.7, 3.4, 0.35) | move(0.75, -25.1, 10.6))
+  | add(p_arch_x(1.7, 3.4, 0.35) | move(0.75, -22.5, 10.6))
+  | add(p_arch_x(1.7, 3.4, 0.35) | move(0.75,  22.5, 10.6))
+  | add(p_arch_x(1.7, 3.4, 0.35) | move(0.75,  25.1, 10.6))
+  | mat("window_lattice_dark", color=(0.50, 0.48, 0.44), roughness=0.80)
+)
+inst(_tymp_win_group,
+  at=[(31.05, hy, 0), (-31.05, hy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="harim_ew_tymp_windows")
+
+# North (-Y, courtyard-facing) & South (+Y, Qibla) stepped upper tympanum walls (z = 15.6 .. 18.8 m)
+# Stepped back slightly from outer corners (width 36 m) so corners step down naturally!
+_ns_tymp_wall = (
+  box(36.0, 3.4, 3.2, z0=15.6, at=(0, 0, 0))
+  | cut(p_arch_y(2.0, 2.4, 1.4), at=[(-12.0 + i * 4.0, -1.4, 16.0) for i in range(7)])
+  | add(box(36.6, 3.8, 0.38, z0=18.55, at=(0, 0, 0)))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+)
+inst(_ns_tymp_wall,
+  at=[(0, -0.3, 0), (0, 60.3, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="harim_ns_tympana")
+
+_ns_tymp_lat = box(30.0, 0.3, 2.5, at=(0, 0, 17.2))
+  | mat("window_lattice_dark", color=(0.54, 0.52, 0.48), roughness=0.80)
+inst(_ns_tymp_lat, at=[(0, -1.1, 0), (0, 61.1, 0)], name="harim_ns_tymp_lattices")
+
+# --- 8 BOLD PROJECTING VERTICAL BUTTRESS PIERS (2 per face, framing tympana, Ref #1 & #2) ---
+# East & West piers rise from z = 1.6 to 19.2 m; North & South piers rise above aisles to 19.2 m
+_ew_pier = (
+  box(3.2, 3.6, 17.6, z0=z_pl)
+  | add(box(3.6, 4.0, 0.45, z0=18.95))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+)
+inst(_ew_pier,
+  at=[(31.6, hy - 17.6, 0), (31.6, hy + 17.6, 0), (-31.6, hy - 17.6, 0), (-31.6, hy + 17.6, 0)],
+  name="harim_ew_buttress_piers")
+
+# Outer buttress turrets sitting cleanly on top of the 8 projecting structural buttresses (Ref #1 & #2)
+_outer_turret_shaft = (
+  box(2.70, 2.70, 3.80, z0=19.20)
+  | add(box(2.95, 2.95, 0.32, z0=22.75))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+)
+_outer_turret_cap = dome_loft(0, 0, 1.38, 1.35, 23.02, 12)
+  | mat("lead_dome", color=(0.42, 0.44, 0.47), metallic=0.40, roughness=0.44)
+
+_ot_pts = [
+  ( 31.2, hy - 17.6, 0), ( 31.2, hy + 17.6, 0),
+  (-31.2, hy - 17.6, 0), (-31.2, hy + 17.6, 0),
+  (-17.6, hy - 30.8, 0), ( 17.6, hy - 30.8, 0),
+  (-17.6, hy + 30.8, 0), ( 17.6, hy + 30.8, 0)
+]
+inst(_outer_turret_shaft, at=_ot_pts, name="outer_turret_shafts")
+inst(_outer_turret_cap,   at=_ot_pts, name="outer_turret_caps")
+
+# --- 2-STORY 6-BAY EXTERNAL ARCHED LATERAL GALLERIES (YAN MAHFIL, Ref #2!) ---
+_lat_gallery_wall = box(1.05, 31.6, 9.4, z0=z_pl, at=(0, 0, 0))
+  # 6 pointed arches on lower tier + 6 pointed arches on upper tier
+  | cut(p_arch_x(4.1, 4.0, 2.0), at=[(0, -13.0 + i * 5.2, z_pl) for i in range(6)])
+  | cut(p_arch_x(4.0, 3.8, 2.0), at=[(0, -13.0 + i * 5.2, z_pl + 4.8) for i in range(6)])
+  # Mid-tier stone floor cornice & stone balustrade rail
+  | add(box(1.45, 31.8, 0.35, z0=z_pl + 4.55, at=(0, 0, 0)))
+  | add(box(1.25, 31.6, 0.75, z0=z_pl + 4.80, at=(0, 0, 0)))
+  # Upper gallery cornice
+  | add(box(1.55, 32.0, 0.38, z0=z_pl + 9.05, at=(0, 0, 0)))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+
+inst(_lat_gallery_wall,
+  at=[(31.48, hy, 0), (-31.48, hy, 0)],
+  name="harim_lateral_galleries")
+
+# Sloped lead-covered shed/pent roof above the 2-story lateral galleries (Ref #2!)
+_lat_gallery_roof = loft([
+  (10.95, rect_pts(-2.1, -16.0, 2.3, 16.0)),
+  (12.25, rect_pts(-2.1, -16.0, -0.4, 16.0))
+], segs=8)
+  | mat("lead_dome", color=(0.41, 0.43, 0.46), metallic=0.42, roughness=0.43)
+inst(_lat_gallery_roof,
+  at=[(30.6, hy, 0), (-30.6, hy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="harim_lateral_shed_roofs")
+
+# Slender marble columns inside the 2-story lateral galleries (5 intermediate piers per side)
+_lat_col = (
+  cyl(0.22, 8.8, segs=12, z0=z_pl)
+  | add(box(0.56, 0.56, 0.30, z0=z_pl + 4.45))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.50)
+)
+inst(_lat_col,
+  at=[(31.48, hy - 10.4 + i * 5.2, 0) for i in range(5)],
+  name="harim_east_gallery_cols")
+inst(_lat_col,
+  at=[(-31.48, hy - 10.4 + i * 5.2, 0) for i in range(5)],
+  name="harim_west_gallery_cols")
+
+# Small lead-domed side entrance bays beneath the outer corner bays on East & West (Ref #2!)
+_side_entry_bay = (
+  box(3.4, 7.6, 5.2, z0=z_pl)
+  | cut(p_arch_x(2.4, 3.6, 4.0), at=[(0.4, -1.8, z_pl), (0.4, 1.8, z_pl)])
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+)
+_side_entry_domes = (
+  dome_loft(0, -1.8, 1.55, 1.15, z_pl + 5.15, 12)
+  | add(dome_loft(0, 1.8, 1.55, 1.15, z_pl + 5.15, 12))
+  | mat("lead_dome", color=(0.42, 0.44, 0.47), metallic=0.40, roughness=0.44)
+)
+inst(_side_entry_bay,
+  at=[(32.2, 6.2, 0), (-32.2, 6.2, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="harim_side_entry_bays")
+inst(_side_entry_domes,
+  at=[(32.2, 6.2, 0), (-32.2, 6.2, 0)],
+  name="harim_side_entry_domes")
+
+# Pierced limestone balustrade crowning the outer harim eaves (z = 16.05 .. 16.95)
+harim_parapet = extrude2d(rect_pts(-32.1, -2.1, 32.1, 62.1), 16.05, 16.90,
+  holes=[rect_pts(-31.4, -1.4, 31.4, 61.4)])
+  | mat("limestone_trim", color=(0.85, 0.82, 0.77), roughness=0.74)
+
+# ==============================================================================
+# 3. TRUE CASCADING DOME PYRAMID (INTERLOCKED SEMI-DOMES, EXEDRAE, CORNER DOMES
+#    & 4 STRUCTURAL OCTAGONAL WEIGHT TOWERS)
+# ==============================================================================
+# Central structural pier & pendentive core (rises smoothly from z = 16.0 to 29.2 m)
+central_pier_core = box(28.0, 28.0, 13.0, z0=16.0, at=(0, hy, 0))
+  | add(extrude2d(poly_n_rot(0, hy, 16.4, 8, pi / 8), 24.8, 29.2))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+
+# Stepped diagonal stone flying buttress arches climbing the central square shoulders (Ref #3!)
+_step_arch_proto = (
+  box(15.6, 1.8, 1.25, z0=26.6, at=(0, 13.8, 0))
+  | add(box(12.6, 1.7, 1.25, z0=27.8, at=(0, 13.6, 0)))
+  | add(box( 9.6, 1.6, 1.25, z0=29.0, at=(0, 13.4, 0)))
+  | add(box( 6.6, 1.5, 1.15, z0=30.2, at=(0, 13.2, 0)))
+  | mat("limestone_trim", color=(0.81, 0.78, 0.73), roughness=0.77)
+)
+inst(_step_arch_proto,
+  at=[(0, hy, 0) for i in range(4)],
+  rot=[(0, 0, i * 90) for i in range(4)],
+  name="central_stepped_buttresses")
+
+# Central Dome Windowed Drum (Kasnak, r = 12.9 m, z = 29.0 .. 34.0 m, 28 arched windows)
+_main_drum_win = p_arch_y(1.18, 2.75, 2.6)
+  | move(0, -12.5, 30.1)
+  | radial(28, r=0, axis=z)
+  | move(0, hy, 0)
+
+central_dome_drum = cyl(12.90, 5.00, segs=28, z0=29.00, at=(0, hy, 0))
+  | cut(_main_drum_win)
+  | add(cyl(13.20, 0.45, segs=28, z0=33.65, at=(0, hy, 0)))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.75)
+
+# Recessed pale-stone lattice inner drum cylinder behind the 28 drum windows
+central_drum_inner = cyl(11.80, 4.10, segs=28, z0=29.40, at=(0, hy, 0))
+  | mat("window_lattice_dark", color=(0.48, 0.46, 0.43), roughness=0.78)
+
+# 28 crisp, properly scaled stepped stone buttress ribs around the central dome drum (Ref #1 & #3!)
+_drum_buttress = loft([
+  (29.1, rect_pts(-0.22, 12.6, 0.22, 13.68)),
+  (31.8, rect_pts(-0.20, 12.6, 0.20, 13.52)),
+  (33.7, rect_pts(-0.18, 12.6, 0.18, 13.18))
+], segs=8)
+  | mat("limestone_trim", color=(0.84, 0.81, 0.76), roughness=0.74)
+
+inst(_drum_buttress,
+  at=[(0, hy, 0) for i in range(28)],
+  rot=[(0, 0, i * 360 / 28 + 360 / 56) for i in range(28)],
+  name="central_drum_buttresses")
+
+# Central Main Lead Dome (Ana Kubbe, r = 12.75 m, z = 33.95 .. 43.10 m, classical Ottoman curve)
+central_dome = dome_loft(0, hy, 12.75, 9.15, 33.95, 32)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.43)
+
+# 24 crisp meridian lead seam ribs on central dome
+_main_dome_rib = tube([
+  (12.76, 0, 34.00), (12.38, 0, 35.80), (11.24, 0, 37.80),
+  ( 9.32, 0, 39.72), ( 6.64, 0, 41.28), ( 3.32, 0, 42.46), (0.64, 0, 43.06)
+], r=0.06, closed=false)
+  | mat("lead_rib", color=(0.36, 0.38, 0.41), metallic=0.45, roughness=0.40)
+inst(_main_dome_rib,
+  at=[(0, hy, 0) for i in range(24)],
+  rot=[(0, 0, i * 15) for i in range(24)],
+  name="central_dome_ribs")
+
+# Central Dome Gilded Gold Alem Finial (z = 43.00 .. 48.20 m)
+central_dome_alem = alem_finial(43.00, 5.20) | move(0, hy, 0)
+
+# --- 4 MAIN SEMI-DOMES (INTERLOCKED AT +-10.6 m, r = 9.8 m -> TRUE APSE HALF-DOMES!) ---
+_semi_win_cut = p_arch_y(1.00, 2.05, 2.4)
+  | move(0, -9.50, 23.8)
+  | radial(18, r=0, axis=z)
+
+_semi_base_proto = cyl(10.05, 7.60, segs=24, z0=16.00)
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+
+_semi_drum_proto = cyl(9.85, 3.60, segs=24, z0=23.20)
+  | cut(_semi_win_cut)
+  | add(cyl(10.10, 0.36, segs=24, z0=26.55))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.76)
+
+_semi_inner_proto = cyl(8.90, 2.90, segs=24, z0=23.55)
+  | mat("window_lattice_dark", color=(0.48, 0.46, 0.43), roughness=0.78)
+
+_semi_dome_proto = dome_loft(0, 0, 9.80, 6.20, 26.85, 24)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.43)
+
+_semi_pts = [
+  (0, hy - 10.6, 0), (0, hy + 10.6, 0),
+  (-10.6, hy, 0), (10.6, hy, 0)
+]
+inst(_semi_base_proto,  at=_semi_pts, name="semi_dome_bases")
+inst(_semi_drum_proto,  at=_semi_pts, name="semi_dome_drums")
+inst(_semi_inner_proto, at=_semi_pts, name="semi_dome_inners")
+inst(_semi_dome_proto,  at=_semi_pts, name="semi_domes")
+
+# --- 12 EXEDRAE QUARTER-DOMES (NESTLED TIGHTLY INTO SEMI-DOME SHOULDERS!) ---
+_ex_win_cut = p_arch_y(0.82, 1.50, 1.8)
+  | move(0, -5.20, 19.4)
+  | radial(12, r=0, axis=z)
+
+_exedra_drum_proto = cyl(5.40, 3.60, segs=16, z0=18.20)
+  | cut(_ex_win_cut)
+  | add(cyl(5.58, 0.28, segs=16, z0=21.55))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+
+_exedra_inner_proto = cyl(4.65, 2.60, segs=16, z0=18.80)
+  | mat("window_lattice_dark", color=(0.48, 0.46, 0.43), roughness=0.78)
+
+_exedra_dome_proto = dome_loft(0, 0, 5.36, 3.25, 21.80, 16)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.44)
+
+_exedra_pts = [
+  # 4 axial outer exedrae merged cleanly into semi-dome outer rims
+  (0, hy - 19.4, 0), (0, hy + 19.4, 0), (-19.4, hy, 0), (19.4, hy, 0),
+  # 8 diagonal flanking exedrae nestled against semi-dome shoulders
+  (-8.4, hy - 16.6, 0), ( 8.4, hy - 16.6, 0),
+  (-8.4, hy + 16.6, 0), ( 8.4, hy + 16.6, 0),
+  (-16.6, hy - 8.4, 0), (-16.6, hy + 8.4, 0),
+  ( 16.6, hy - 8.4, 0), ( 16.6, hy + 8.4, 0)
+]
+inst(_exedra_drum_proto,  at=_exedra_pts, name="exedra_drums")
+inst(_exedra_inner_proto, at=_exedra_pts, name="exedra_inners")
+inst(_exedra_dome_proto,  at=_exedra_pts, name="exedra_domes")
+
+# --- 4 CORNER DOMES (SEATED DIRECTLY ON STEPPED 16.0m CORNER AISLES, Ref #1 & #2) ---
+_cd_win_cut = p_arch_y(0.92, 1.75, 2.0)
+  | move(0, -5.80, 17.0)
+  | radial(12, r=0, axis=z)
+
+_corner_dome_drum = (
+  box(13.2, 13.2, 1.2, z0=15.80)
+  | add(cyl(6.05, 3.15, segs=20, z0=16.60))
+  | cut(_cd_win_cut)
+  | add(cyl(6.28, 0.32, segs=20, z0=19.48))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+)
+
+_corner_dome_inner = cyl(5.20, 2.35, segs=20, z0=17.00)
+  | mat("window_lattice_dark", color=(0.48, 0.46, 0.43), roughness=0.78)
+
+_corner_dome_shell = dome_loft(0, 0, 6.00, 4.10, 19.75, 20)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.43)
+
+_corner_dome_alem = alem_finial(23.78, 2.60)
+
+_cd_pts = [
+  (-21.6, hy - 21.6, 0), ( 21.6, hy - 21.6, 0),
+  (-21.6, hy + 21.6, 0), ( 21.6, hy + 21.6, 0)
+]
+inst(_corner_dome_drum,  at=_cd_pts, name="corner_dome_drums")
+inst(_corner_dome_inner, at=_cd_pts, name="corner_dome_inners")
+inst(_corner_dome_shell, at=_cd_pts, name="corner_domes")
+inst(_corner_dome_alem,  at=_cd_pts, name="corner_dome_alems")
+
+# --- 4 STRUCTURAL OCTAGONAL WEIGHT TOWERS (AGIRLIK KULESI) INTEGRATED INTO PIERS ---
+_wt_shaft = (
+  # Heavy square structural pier base rising from harim roof (z = 16.0 .. 26.8)
+  box(6.2, 6.2, 10.8, z0=16.00)
+  # Stepped octagonal weight tower upper shaft (z = 26.6 .. 31.8)
+  | add(extrude2d(poly_n_rot(0, 0, 3.15, 8, pi / 8), 26.60, 31.80))
+  | add(extrude2d(poly_n_rot(0, 0, 3.38, 8, pi / 8), 31.45, 31.95))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+)
+_wt_dome = dome_loft(0, 0, 3.02, 2.65, 31.90, 16)
+  | mat("lead_dome", color=(0.42, 0.44, 0.47), metallic=0.40, roughness=0.43)
+_wt_alem = alem_finial(34.48, 1.80)
+
+_wt_pts = [
+  (-12.2, hy - 12.2, 0), ( 12.2, hy - 12.2, 0),
+  (-12.2, hy + 12.2, 0), ( 12.2, hy + 12.2, 0)
+]
+inst(_wt_shaft, at=_wt_pts, name="weight_tower_shafts")
+inst(_wt_dome,  at=_wt_pts, name="weight_tower_domes")
+inst(_wt_alem,  at=_wt_pts, name="weight_tower_alems")
+
+# ==============================================================================
+# 4. INNER COURTYARD (AVLU): OUTER WALLS, ALMASIK VOUSSOIRS, 9x8 REVAK & PORTALS
+# ==============================================================================
+_avlu_nw_lo = [
+  (-26.4, -57.3, 4.15), (-19.8, -57.3, 4.15), (-13.2, -57.3, 4.15), (-6.6, -57.3, 4.15),
+  (  6.6, -57.3, 4.15), ( 13.2, -57.3, 4.15), ( 19.8, -57.3, 4.15), (26.4, -57.3, 4.15)
+]
+_avlu_nw_hi = [
+  (-26.4, -57.3, 6.65), (-19.8, -57.3, 6.65), (-13.2, -57.3, 6.65), (-6.6, -57.3, 6.65),
+  (  6.6, -57.3, 6.65), ( 13.2, -57.3, 6.65), ( 19.8, -57.3, 6.65), (26.4, -57.3, 6.65)
+]
+_avlu_nw_hi_b = [
+  (-26.4, -57.45, 8.10), (-19.8, -57.45, 8.10), (-13.2, -57.45, 8.10), (-6.6, -57.45, 8.10),
+  (  6.6, -57.45, 8.10), ( 13.2, -57.45, 8.10), ( 19.8, -57.45, 8.10), (26.4, -57.45, 8.10)
+]
+
+courtyard_outer_wall = extrude2d(
+  rect_pts(-32.0, -58.0, 32.0, -2.0), z_pl, 11.40,
+  holes=[rect_pts(-30.6, -56.6, 30.6, -3.4)]
+)
+  # NW front wall lower rectangular windows & upper pointed-arch windows (Ref #5)
+  | cut(box(1.85, 2.4, 2.55), at=_avlu_nw_lo)
+  | cut(p_arch_y(1.85, 3.25, 2.4), at=_avlu_nw_hi)
+  # NW center portal passage opening
+  | cut(p_arch_y(4.0, 6.4, 3.2) | move(0, -57.3, z_pl))
+  # West (-X) & East (+X) outer wall windows (2 tiers)
+  | cut(box(2.4, 1.85, 2.55), at=[(-31.3, -53.8 + i * 6.8, 4.15) for i in range(8)])
+  | cut(p_arch_x(1.85, 3.25, 2.4), at=[(-31.3, -53.8 + i * 6.8, 6.65) for i in range(8)])
+  | cut(box(2.4, 1.85, 2.55), at=[( 31.3, -53.8 + i * 6.8, 4.15) for i in range(8)])
+  | cut(p_arch_x(1.85, 3.25, 2.4), at=[( 31.3, -53.8 + i * 6.8, 6.65) for i in range(8)])
+  # East & West side portal openings at y = cy (-30.0)
+  | cut(p_arch_x(3.6, 5.8, 3.2) | move(-31.3, cy, z_pl))
+  | cut(p_arch_x(3.6, 5.8, 3.2) | move( 31.3, cy, z_pl))
+  # Cornice molding along courtyard outer wall top
+  | add(extrude2d(rect_pts(-32.3, -58.3, 32.3, -1.7), 11.15, 11.55,
+        holes=[rect_pts(-30.4, -56.4, 30.4, -3.6)]))
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+
+# Lower rectangular windows: pale marble surrounds (sove) + dark barred grilles (Ref #5!)
+_cwin_frame_y = (
+  box(2.22, 0.16, 2.92)
+  | cut(box(1.82, 0.40, 2.52))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.58)
+)
+_cwin_dark_y = box(1.80, 0.22, 2.50) | mat("window_dark", color=(0.17, 0.19, 0.21), roughness=0.70)
+# Upper pointed-arch windows: pale-stone pierced lattice (alci sebeke, Ref #5!)
+_cwin_lattice_y = box(1.75, 0.22, 2.85) | mat("window_lattice", color=(0.66, 0.63, 0.58), roughness=0.82)
+
+# Alternating terracotta-red & cream arch voussoir trim around upper NW windows (Ref #5!)
+_voussoir_arch_y = (
+  box(0.32, 0.12, 0.34, at=(-0.92, 0, 2.05))
+  | add(box(0.32, 0.12, 0.34, at=( 0.92, 0, 2.05)))
+  | add(box(0.34, 0.12, 0.32, at=(-0.62, 0, 2.72)))
+  | add(box(0.34, 0.12, 0.32, at=( 0.62, 0, 2.72)))
+  | add(box(0.36, 0.12, 0.30, at=( 0.00, 0, 3.22)))
+  | mat("terracotta_voussoir", color=(0.58, 0.33, 0.26), roughness=0.74)
+)
+inst(_cwin_frame_y, at=[
+  (-26.4, -58.02, 4.15), (-19.8, -58.02, 4.15), (-13.2, -58.02, 4.15), (-6.6, -58.02, 4.15),
+  (  6.6, -58.02, 4.15), ( 13.2, -58.02, 4.15), ( 19.8, -58.02, 4.15), (26.4, -58.02, 4.15)
+], name="avlu_nw_win_frames")
+inst(_cwin_dark_y,    at=_avlu_nw_lo, name="avlu_nw_win_lo")
+inst(_cwin_lattice_y, at=_avlu_nw_hi_b, name="avlu_nw_win_hi")
+inst(_voussoir_arch_y, at=[
+  (-26.4, -58.02, 6.65), (-19.8, -58.02, 6.65), (-13.2, -58.02, 6.65), (-6.6, -58.02, 6.65),
+  (  6.6, -58.02, 6.65), ( 13.2, -58.02, 6.65), ( 19.8, -58.02, 6.65), (26.4, -58.02, 6.65)
+], name="avlu_nw_voussoirs")
+
+_cwin_frame_x = (
+  box(0.16, 2.22, 2.92)
+  | cut(box(0.40, 1.82, 2.52))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.58)
+)
+_cwin_dark_x = box(0.22, 1.80, 2.50) | mat("window_dark", color=(0.17, 0.19, 0.21), roughness=0.70)
+_cwin_lattice_x = box(0.22, 1.75, 2.85) | mat("window_lattice", color=(0.66, 0.63, 0.58), roughness=0.82)
+
+inst(_cwin_frame_x,   at=[(-32.02, -53.8 + i * 6.8, 4.15) for i in range(8)], name="avlu_w_win_frames")
+inst(_cwin_dark_x,    at=[(-31.35, -53.8 + i * 6.8, 4.15) for i in range(8)], name="avlu_w_win_lo")
+inst(_cwin_lattice_x, at=[(-31.45, -53.8 + i * 6.8, 8.10) for i in range(8)], name="avlu_w_win_hi")
+inst(_cwin_frame_x,   at=[( 32.02, -53.8 + i * 6.8, 4.15) for i in range(8)], name="avlu_e_win_frames")
+inst(_cwin_dark_x,    at=[( 31.35, -53.8 + i * 6.8, 4.15) for i in range(8)], name="avlu_e_win_lo")
+inst(_cwin_lattice_x, at=[( 31.45, -53.8 + i * 6.8, 8.10) for i in range(8)], name="avlu_e_win_hi")
+
+# Pierced stone balustrade parapet crowning courtyard outer wall (Ref #3 & #5!)
+courtyard_parapet_rail = extrude2d(
+  rect_pts(-32.1, -58.1, 32.1, -1.9), 12.35, 12.62,
+  holes=[rect_pts(-31.5, -57.5, 31.5, -2.5)]
+)
+  | mat("limestone_trim", color=(0.85, 0.82, 0.77), roughness=0.74)
+
+_baluster_post = box(0.24, 0.24, 0.85, z0=11.52)
+  | mat("limestone_trim", color=(0.84, 0.81, 0.76), roughness=0.75)
+inst(_baluster_post,
+  at=[(-31.2 + i * 1.6, -57.8, 0) for i in range(40)],
+  name="courtyard_nw_balusters")
+inst(_baluster_post,
+  at=[(-31.8, -56.6 + i * 1.6, 0) for i in range(34)],
+  name="courtyard_w_balusters")
+inst(_baluster_post,
+  at=[( 31.8, -56.6 + i * 1.6, 0) for i in range(34)],
+  name="courtyard_e_balusters")
+
+# --- INNER REVAK ARCADED COLONNADE (7x6 inner bays, 26 marble columns, Ref #4!) ---
+revak_arcade_ring = extrude2d(
+  rect_pts(-23.6, -50.8, 23.6, -9.2), 6.20, 11.20,
+  holes=[rect_pts(-22.5, -49.7, 22.5, -10.3)]
+)
+  | cut(p_arch_y(5.1, 4.15, 2.2), at=[(-19.8 + i * 6.6, -50.25, 6.15) for i in range(7)])
+  | cut(p_arch_y(5.1, 4.15, 2.2), at=[(-19.8 + i * 6.6,  -9.75, 6.15) for i in range(7)])
+  | cut(p_arch_x(5.2, 4.15, 2.2), at=[(-23.05, -47.0 + i * 6.8, 6.15) for i in range(6)])
+  | cut(p_arch_x(5.2, 4.15, 2.2), at=[( 23.05, -47.0 + i * 6.8, 6.15) for i in range(6)])
+  | add(extrude2d(rect_pts(-23.8, -51.0, 23.8, -9.0), 10.95, 11.30,
+        holes=[rect_pts(-22.2, -49.4, 22.2, -10.6)]))
+  | mat("limestone_main", color=(0.84, 0.81, 0.76), roughness=0.74)
+
+# Dark bronze iron tie-rods (gergi demiri) spanning the revak arcade capitals (Ref #4!)
+revak_tie_rods = (
+  box(46.2, 0.08, 0.08, at=(0, -50.25, 6.35))
+  | add(box(46.2, 0.08, 0.08, at=(0,  -9.75, 6.35)))
+  | add(box(0.08, 40.6, 0.08, at=(-23.05, cy, 6.35)))
+  | add(box(0.08, 40.6, 0.08, at=( 23.05, cy, 6.35)))
+  | mat("wrought_iron", color=(0.16, 0.16, 0.17), metallic=0.72, roughness=0.42)
+)
+
+# Flat revak roof deck connecting outer courtyard wall to inner arcade ring (z = 11.00 .. 11.55)
+revak_roof_deck = extrude2d(
+  rect_pts(-31.8, -57.8, 31.8, -2.0), 11.00, 11.55,
+  holes=[rect_pts(-22.6, -49.8, 22.6, -10.2)]
+)
+  | mat("limestone_trim", color=(0.80, 0.77, 0.72), roughness=0.80)
+
+# 26 Freestanding Marble Revak Columns (around the 7x6 inner court opening)
+_revak_col = (
+  box(0.94, 0.94, 0.45, z0=z_avlu)
+  | add(cyl(0.42, 0.14, segs=14, z0=z_avlu + 0.44))
+  | add(cyl(0.35, 3.55, segs=14, z0=z_avlu + 0.54))
+  | add(cone(0.35, 0.54, 0.56, segs=12, z0=z_avlu + 4.05))
+  | add(box(1.06, 1.06, 0.28, z0=z_avlu + 4.55))
+  | mat("marmara_marble", color=(0.87, 0.85, 0.81), roughness=0.48)
+)
+_revak_col_pts = [
+  (-23.1, -50.25, 0), (-16.5, -50.25, 0), (-9.9, -50.25, 0), (-3.3, -50.25, 0),
+  (  3.3, -50.25, 0), (  9.9, -50.25, 0), (16.5, -50.25, 0), (23.1, -50.25, 0),
+  (-23.1,  -9.75, 0), (-16.5,  -9.75, 0), (-9.9,  -9.75, 0), (-3.3,  -9.75, 0),
+  (  3.3,  -9.75, 0), (  9.9,  -9.75, 0), (16.5,  -9.75, 0), (23.1,  -9.75, 0),
+  (-23.05, -43.6, 0), (-23.05, -36.8, 0), (-23.05, -30.0, 0), (-23.05, -23.2, 0), (-23.05, -16.4, 0),
+  ( 23.05, -43.6, 0), ( 23.05, -36.8, 0), ( 23.05, -30.0, 0), ( 23.05, -23.2, 0), ( 23.05, -16.4, 0)
+]
+inst(_revak_col, at=_revak_col_pts, name="revak_columns")
+
+# 30 Small Lead Revak Domes (9 NW + 9 SE + 6 West + 6 East = 30 exact!)
+_revak_dome_base = cyl(3.05, 0.55, segs=16, z0=11.45)
+  | mat("limestone_main", color=(0.82, 0.79, 0.74), roughness=0.77)
+_revak_dome_shell = dome_loft(0, 0, 2.98, 2.60, 11.95, 16)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.43)
+_revak_dome_alem = alem_finial(14.50, 1.15)
+
+_revak_dome_pts = [
+  (-26.4, -53.8, 0), (-19.8, -53.8, 0), (-13.2, -53.8, 0), (-6.6, -53.8, 0),
+  (  6.6, -53.8, 0), ( 13.2, -53.8, 0), ( 19.8, -53.8, 0), (26.4, -53.8, 0),
+  (-26.4,  -6.2, 0), (-19.8,  -6.2, 0), (-13.2,  -6.2, 0), (-6.6,  -6.2, 0),
+  (  6.6,  -6.2, 0), ( 13.2,  -6.2, 0), ( 19.8,  -6.2, 0), (26.4,  -6.2, 0),
+  (-26.4, -47.0, 0), (-26.4, -40.2, 0), (-26.4, -33.4, 0),
+  (-26.4, -26.6, 0), (-26.4, -19.8, 0), (-26.4, -13.0, 0),
+  ( 26.4, -47.0, 0), ( 26.4, -40.2, 0), ( 26.4, -33.4, 0),
+  ( 26.4, -26.6, 0), ( 26.4, -19.8, 0), ( 26.4, -13.0, 0)
+]
+inst(_revak_dome_base,  at=_revak_dome_pts, name="revak_dome_bases")
+inst(_revak_dome_shell, at=_revak_dome_pts, name="revak_domes")
+inst(_revak_dome_alem,  at=_revak_dome_pts, name="revak_dome_alems")
+
+# Raised 29th dome: SE Prayer Hall Entrance Dome (son cemaat yeri center, Ref #4)
+se_portal_dome_base = cyl(3.25, 1.55, segs=16, z0=11.45, at=(0, -6.2, 0))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+se_portal_dome = dome_loft(0, -6.2, 3.18, 2.90, 12.95, 16)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.43)
+se_portal_alem = alem_finial(15.80, 1.30) | move(0, -6.2, 0)
+
+# SE Prayer Hall Entrance Kitabe (iconic green-and-gold inscription panel inside court, Ref #4)
+se_kitabe_frame = box(6.8, 0.25, 1.65, at=(0, -9.15, 10.65))
+  | mat("gold_alem", color=(0.82, 0.68, 0.24), metallic=0.80, roughness=0.28)
+se_kitabe_panel = box(6.4, 0.30, 1.35, at=(0, -9.15, 10.65))
+  | mat("kitabe_green", color=(0.12, 0.24, 0.17), roughness=0.45)
+
+# --- CRISP MONUMENTAL NW ENTRANCE PORTAL (TAC KAPI, y = -58.0, Ref #5!) ---
+# Clean rectangular marble pishtaq frame with corner pilasters, horizontal molded cornice,
+# stepped stalactite muqarnas hood, and completely OPEN walkthrough passage into courtyard!
+nw_portal = (
+  box(8.6, 3.4, 15.2, z0=z_pl, at=(0, -58.0, 0))
+  # Clean rectangular outer niche recess (depth 1.6 m, width 4.2 m, height 9.8 m)
+  | cut(box(4.2, 1.8, 9.8, z0=z_pl, at=(0, -59.0, 0)))
+  # Stepped muqarnas hood tiers stepping smoothly inward above the doorway (z = 7.8 .. 11.4 m)
+  | add(box(4.2, 0.45, 0.85, z0=10.55, at=(0, -58.45, 0)))
+  | add(box(3.4, 0.55, 0.85, z0=9.75,  at=(0, -58.40, 0)))
+  | add(box(2.6, 0.65, 0.85, z0=8.95,  at=(0, -58.35, 0)))
+  | add(box(1.8, 0.70, 0.80, z0=8.20,  at=(0, -58.30, 0)))
+  # Full OPEN walkthrough archway completely through portal (width 3.6 m, height 5.2 m)
+  | cut(box(3.6, 4.8, 5.2, z0=z_pl - 0.05, at=(0, -58.0, 0)))
+  # Projecting corner pilasters & horizontal molded cornice crown (Ref #5!)
+  | add(box(0.85, 3.8, 15.2, z0=z_pl, at=(-4.25, -58.0, 0)))
+  | add(box(0.85, 3.8, 15.2, z0=z_pl, at=( 4.25, -58.0, 0)))
+  | add(box(9.6, 4.0, 0.65, z0=16.55, at=(0, -58.0, 0)))
+  | add(box(9.2, 3.7, 0.42, z0=17.15, at=(0, -58.0, 0)))
+  | mat("marmara_marble", color=(0.86, 0.84, 0.80), roughness=0.60)
+)
+
+# Open double-leaf bronze doors swung back ~85 deg against inner NW Tac Kapi jambs
+_bronze_portal_leaf = (
+  box(1.58, 0.14, 4.95, z0=z_pl + 0.08, at=(0.79, 0, 0))
+  | mat("bronze_door", color=(0.17, 0.17, 0.16), metallic=0.62, roughness=0.42)
+)
+_bronze_portal_panel = (
+  box(1.18, 0.18, 1.50, at=(0.79, 0, z_pl + 1.25))
+  | add(box(1.18, 0.18, 1.65, at=(0.79, 0, z_pl + 3.45)))
+  | mat("bronze_relief", color=(0.54, 0.42, 0.20), metallic=0.76, roughness=0.34)
+)
+inst(_bronze_portal_leaf,
+  at=[(-1.72, -57.95, 0), (1.72, -57.95, 0)],
+  rot=[(0, 0, 85), (0, 0, 95)],
+  name="nw_portal_open_doors")
+inst(_bronze_portal_panel,
+  at=[(-1.72, -57.95, 0), (1.72, -57.95, 0)],
+  rot=[(0, 0, 85), (0, 0, 95)],
+  name="nw_portal_door_reliefs")
+
+# Marble threshold paving & inner courtyard transition step behind NW Tac Kapi
+nw_portal_inner_threshold = (
+  box(4.8, 5.2, 0.14, z0=z_pl - 0.02, at=(0, -57.6, 0))
+  | add(box(5.6, 1.6, 0.10, z0=z_pl + 0.04, at=(0, -55.8, 0)))
+  | mat("marmara_marble", color=(0.86, 0.84, 0.80), roughness=0.56)
+)
+
+nw_portal_kitabe = (
+  box(4.8, 0.24, 1.35, at=(0, -59.68, 14.55))
+  | add(box(3.2, 0.24, 1.05, at=(0, -58.15, 7.35)))
+  | mat("kitabe_green", color=(0.11, 0.21, 0.16), roughness=0.44)
+)
+nw_portal_kitabe_gold = (
+  box(5.0, 0.18, 1.50, at=(0, -59.65, 14.55))
+  | add(box(3.4, 0.18, 1.20, at=(0, -58.12, 7.35)))
+  | mat("gold_alem", color=(0.84, 0.70, 0.25), metallic=0.84, roughness=0.25)
+)
+
+# Raised 30th dome: NW Portal Ribbed Dome on Octagonal Drum (Ref #3 & #5!)
+nw_portal_drum = (
+  extrude2d(poly_n_rot(0, -53.8, 3.55, 8, pi / 8), 11.45, 16.75)
+  | add(extrude2d(poly_n_rot(0, -53.8, 3.75, 8, pi / 8), 16.45, 16.82))
+  | mat("limestone_main", color=(0.83, 0.80, 0.75), roughness=0.76)
+)
+nw_portal_dome = dome_loft(0, -53.8, 3.30, 3.10, 16.75, 16)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.42)
+nw_portal_alem = alem_finial(19.78, 1.55) | move(0, -53.8, 0)
+
+# --- 2 OPEN SIDE COURTYARD PORTALS (EAST & WEST at x = +-32.0, y = cy) ---
+_side_portal_proto = (
+  box(2.6, 6.8, 12.8, z0=z_pl)
+  | cut(box(1.6, 3.8, 7.8, z0=z_pl) | move(0.9, 0, 0))
+  | cut(p_arch_x(3.2, 5.0, 4.2) | move(0.0, 0, z_pl - 0.05))
+  | add(box(3.0, 7.2, 0.55, z0=14.15))
+  | mat("marmara_marble", color=(0.85, 0.83, 0.79), roughness=0.62)
+)
+inst(_side_portal_proto,
+  at=[(32.0, cy, 0), (-32.0, cy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="courtyard_side_portals")
+
+# Open double-leaf bronze doors & inner marble thresholds for East & West side portals
+_side_portal_open_doors = (
+  box(1.35, 0.14, 4.45, z0=z_pl + 0.08, at=(-0.70, -1.48, 0))
+  | add(box(1.35, 0.14, 4.45, z0=z_pl + 0.08, at=(-0.70, 1.48, 0)))
+  | mat("bronze_door", color=(0.17, 0.17, 0.16), metallic=0.62, roughness=0.42)
+)
+_side_portal_thresh = box(4.2, 4.4, 0.14, z0=z_pl - 0.02, at=(-0.6, 0, 0))
+  | mat("marmara_marble", color=(0.86, 0.84, 0.80), roughness=0.56)
+inst(_side_portal_open_doors,
+  at=[(31.6, cy, 0), (-31.6, cy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="courtyard_side_open_doors")
+inst(_side_portal_thresh,
+  at=[(31.4, cy, 0), (-31.4, cy, 0)],
+  rot=[(0, 0, 0), (0, 0, 180)],
+  name="courtyard_side_thresholds")
+
+# ==============================================================================
+# 5. CENTRAL HEXAGONAL SADIRVAN FOUNTAIN KIOSK (at 0, cy, Ref #4!)
+# ==============================================================================
+sadirvan_base = (
+  extrude2d(poly_n(0, cy, 3.65, 6), z_avlu - 0.04, z_avlu + 0.28)
+  | add(extrude2d(poly_n(0, cy, 3.20, 6), z_avlu + 0.25, z_avlu + 2.05,
+        holes=[poly_n(0, cy, 2.75, 6)]))
+  | add(extrude2d(poly_n(0, cy, 3.32, 6), z_avlu + 1.98, z_avlu + 2.15,
+        holes=[poly_n(0, cy, 2.72, 6)]))
+  | add(cyl(0.65, 1.35, segs=12, z0=z_avlu + 0.25, at=(0, cy, 0)))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.50)
+)
+
+_sad_col = (
+  cyl(0.22, 2.85, segs=12, z0=z_avlu + 2.05)
+  | add(cone(0.22, 0.34, 0.35, segs=10, z0=z_avlu + 4.85))
+  | mat("marmara_marble", color=(0.88, 0.86, 0.82), roughness=0.48)
+)
+inst(_sad_col,
+  at=[(2.95 * cos(2 * pi * i / 6), cy + 2.95 * sin(2 * pi * i / 6), 0) for i in range(6)],
+  name="sadirvan_columns")
+
+_sad_arch_cut = p_arch_x(2.15, 1.35, 1.8)
+  | move(2.65, 0, z_avlu + 4.75)
+  | radial(6, r=0, axis=z)
+  | move(0, cy, 0)
+
+sadirvan_canopy = extrude2d(poly_n(0, cy, 3.25, 6), z_avlu + 4.95, z_avlu + 6.45,
+  holes=[poly_n(0, cy, 2.45, 6)])
+  | cut(_sad_arch_cut)
+  | add(extrude2d(poly_n(0, cy, 3.48, 6), z_avlu + 6.32, z_avlu + 6.62))
+  | mat("limestone_trim", color=(0.85, 0.82, 0.77), roughness=0.68)
+
+sadirvan_dome = dome_loft(0, cy, 2.95, 2.25, z_avlu + 6.58, 12)
+  | mat("lead_dome", color=(0.43, 0.45, 0.48), metallic=0.40, roughness=0.42)
+sadirvan_alem = alem_finial(z_avlu + 8.78, 1.35) | move(0, cy, 0)
+
+# ==============================================================================
+# 6. ALL 6 GRACEFUL SLENDER MINARETS (16 SEREFE TOTAL: 4x3 + 2x2, Ref #1 & #3!)
+# ==============================================================================
+# Crisp tiered muqarnas corbel + vertical cylindrical pierced parapet (NOT flowerpot cones!)
+def serefe_balcony(r_shaft, z0) = (
+  # Stone ring molding (bilezik) immediately below corbel
+  cyl(r_shaft + 0.08, 0.24, segs=16, z0=z0 - 0.15)
+  # 3 stepped muqarnas corbel tiers
+  | add(cyl(r_shaft + 0.22, 0.45, segs=16, z0=z0 + 0.05))
+  | add(cyl(r_shaft + 0.44, 0.48, segs=16, z0=z0 + 0.46))
+  | add(cyl(r_shaft + 0.66, 0.46, segs=16, z0=z0 + 0.90))
+  # Vertical cylindrical carved stone parapet with lip ring
+  | add(cyl(r_shaft + 0.72, 1.08, segs=16, z0=z0 + 1.32))
+  | add(cyl(r_shaft + 0.76, 0.16, segs=16, z0=z0 + 2.28))
+  | cut(cyl(r_shaft + 0.54, 1.15, segs=16, z0=z0 + 1.40))
+)
+
+# --- A. 4 PRAYER HALL CORNER MINARETS (3 SEREFE EACH, TOTAL HEIGHT 64.0 m) ---
+_minaret_tall_stone = (
+  # Square plinth (kaide: z = 0.00 .. 12.20)
+  box(3.95, 3.95, 12.20, z0=z_base)
+  | add(box(4.25, 4.25, 0.38, z0=11.95))
+  # Polygonal chamfered transition (pabuc: z = 12.20 .. 15.80)
+  | add(loft([
+      (12.20, rect_pts(-1.95, -1.95, 1.95, 1.95)),
+      (14.15, poly_n_rot(0, 0, 1.78, 8, pi / 8)),
+      (15.80, poly_n(0, 0, 1.36, 16))
+    ], segs=16))
+  # Stone ring molding (bilezik) at base of fluted shaft
+  | add(cyl(1.42, 0.28, segs=16, z0=15.72))
+  # Slender tapered 16-faceted fluted shaft (govde: z = 15.80 .. 45.80)
+  | add(cone(1.34, 1.04, 30.00, segs=16) | align_z0(15.80))
+  # 3 Tiered Muqarnas Balconies (serefe) at z = 23.8, 33.4, 42.8
+  | add(serefe_balcony(1.25, 23.80))
+  | add(serefe_balcony(1.15, 33.40))
+  | add(serefe_balcony(1.06, 42.80))
+  # Slender cylindrical upper neck (petek: z = 45.20 .. 49.00)
+  | add(cone(1.02, 0.96, 3.85, segs=16) | align_z0(45.20))
+  | mat("limestone_minaret", color=(0.83, 0.80, 0.75), roughness=0.75)
+)
+
+# Subtle turquoise tile collar band beneath tall minaret spires (Ref #1 & #2)
+_minaret_tall_tile = cyl(0.99, 0.52, segs=16, z0=48.48)
+  | mat("turquoise_collar", color=(0.30, 0.54, 0.54), roughness=0.42)
+
+# Tall sharp conical lead spire (kulah: z = 48.95 .. 60.85)
+_minaret_tall_kulah = cone(1.02, 0.06, 11.90, segs=16) | align_z0(48.95)
+  | mat("lead_spire", color=(0.34, 0.36, 0.39), metallic=0.45, roughness=0.40)
+
+# Refined gilded gold alem finial (z = 60.78 .. 64.00)
+_minaret_tall_alem = alem_finial(60.78, 3.22)
+
+_tall_minaret_pts = [
+  (-32.2, -2.0, 0), ( 32.2, -2.0, 0),
+  (-32.2, 62.0, 0), ( 32.2, 62.0, 0)
+]
+inst(_minaret_tall_stone, at=_tall_minaret_pts, name="minaret_tall_shafts")
+inst(_minaret_tall_tile,  at=_tall_minaret_pts, name="minaret_tall_collars")
+inst(_minaret_tall_kulah, at=_tall_minaret_pts, name="minaret_tall_spires")
+inst(_minaret_tall_alem,  at=_tall_minaret_pts, name="minaret_tall_alems")
+
+# --- B. 2 COURTYARD FRONT CORNER MINARETS (2 SEREFE EACH, TOTAL HEIGHT 47.6 m) ---
+_minaret_short_stone = (
+  # Square plinth (kaide: z = 0.00 .. 10.60)
+  box(3.55, 3.55, 10.60, z0=z_base)
+  | add(box(3.82, 3.82, 0.34, z0=10.35))
+  # Faceted transition (pabuc: z = 10.55 .. 13.60)
+  | add(loft([
+      (10.55, rect_pts(-1.75, -1.75, 1.75, 1.75)),
+      (12.20, poly_n_rot(0, 0, 1.58, 8, pi / 8)),
+      (13.60, poly_n(0, 0, 1.20, 16))
+    ], segs=16))
+  | add(cyl(1.26, 0.24, segs=16, z0=13.52))
+  # Slender tapered 16-faceted shaft (govde: z = 13.60 .. 33.00)
+  | add(cone(1.18, 0.94, 19.40, segs=16) | align_z0(13.60))
+  # 2 Tiered Muqarnas Balconies (serefe) at z = 20.2, 29.6
+  | add(serefe_balcony(1.10, 20.20))
+  | add(serefe_balcony(0.98, 29.60))
+  # Upper neck (petek: z = 32.00 .. 35.75)
+  | add(cone(0.94, 0.88, 3.75, segs=16) | align_z0(32.00))
+  | mat("limestone_minaret", color=(0.83, 0.80, 0.75), roughness=0.75)
+)
+
+_minaret_short_tile = cyl(0.91, 0.46, segs=16, z0=35.28)
+  | mat("turquoise_collar", color=(0.30, 0.54, 0.54), roughness=0.42)
+
+_minaret_short_kulah = cone(0.94, 0.05, 9.05, segs=16) | align_z0(35.70)
+  | mat("lead_spire", color=(0.34, 0.36, 0.39), metallic=0.45, roughness=0.40)
+
+_minaret_short_alem = alem_finial(44.68, 2.92)
+
+_short_minaret_pts = [
+  (-31.8, -58.0, 0), (31.8, -58.0, 0)
+]
+inst(_minaret_short_stone, at=_short_minaret_pts, name="minaret_short_shafts")
+inst(_minaret_short_tile,  at=_short_minaret_pts, name="minaret_short_collars")
+inst(_minaret_short_kulah, at=_short_minaret_pts, name="minaret_short_spires")
+inst(_minaret_short_alem,  at=_short_minaret_pts, name="minaret_short_alems")

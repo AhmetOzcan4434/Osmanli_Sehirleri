@@ -6,6 +6,7 @@ export const CATEGORIES = {
   landmark: { name: 'Simgeler', icon: '🏛️' },
   house:    { name: 'Konutlar', icon: '🏠' },
   palace:   { name: 'Saraylar', icon: '🕌' },
+  mosque:   { name: 'Camiler', icon: '🕌' },
   road:     { name: 'Yollar & Zemin', icon: '🪨' },
 };
 
@@ -76,6 +77,17 @@ export const CATALOG = [
     category: 'landmark',
     hideNodes: [],
     description: 'Konak Meydanı\'ndaki 25 m yüksekliğinde, dört çeşmeli mermer kaideli, revaklı ve sekizgen gövdeli tarihi saat kulesi.',
+  },
+  {
+    id: 'sultanahmet_camii',
+    name: 'Sultanahmet Camii',
+    glb: 'sultanahmet_camii.glb',
+    footprint: { w: 14, d: 26 },
+    scale: 1.0,
+    icon: '🕌',
+    category: 'mosque',
+    hideNodes: [],
+    description: 'İstanbul\'daki altı minareli (16 şerefeli), kademeli kubbeli, 30 kubbeli revaklı avlulu ve altıgen şadırvanlı tarihi selatin camii.',
   },
   {
     id: 'arnavut_kaldirimi',

@@ -7,7 +7,7 @@ import { createWater } from './env-water.js';
 import { createDynamicShadows } from './env-shadows.js';
 import { createPostProcessing } from './env-post.js';
 import { createGroundMaterial, enrichTemplatePBR } from './env-pbr.js';
-import { PROCEDURAL_BUILDERS } from './tiles.js';
+import { PROCEDURAL_BUILDERS, syncRoadNeighbors } from './tiles.js';
 
 const CELL = GRID.cellSize, COLS = GRID.cols, ROWS = GRID.rows;
 const SAVE_KEY = 'sehir-kurucu-v1';
@@ -236,17 +236,21 @@ function placeObj(obj, type, r, x, z) {
   obj.position.set((x + w / 2) * CELL, 0, (z + d / 2) * CELL);
 }
 
+let deferRoadSync = false;
 function addBuilding(type, x, z, r) {
   if (!byId[type] || !templates[type]) return null;
   const rec = { uid: uidCounter++, type, x, z, rot: r, obj: makeInstance(type, r, x, z) };
   rec.obj.userData.uid = rec.uid;
   scene.add(rec.obj); placed.push(rec);
+  if (!deferRoadSync && type === 'arnavut_kaldirimi') syncRoadNeighbors(placed, moving);
   updateCount();
   return rec;
 }
 function removeBuilding(rec) {
+  const wasRoad = rec.type === 'arnavut_kaldirimi';
   scene.remove(rec.obj);
   placed.splice(placed.indexOf(rec), 1);
+  if (!deferRoadSync && wasRoad) syncRoadNeighbors(placed, moving);
   updateCount();
 }
 
@@ -259,7 +263,10 @@ function ensureGhost(type) {
   if (ghost && ghost.type === type) return;
   clearGhost();
   const o = templates[type].holder.clone(true);
-  o.traverse(m => { if (m.isMesh) { m.material = ghostOk; m.castShadow = false; m.receiveShadow = false; } });
+  o.traverse(m => {
+    if (m.userData?.isRoadCurb) { m.visible = false; return; }
+    if (m.isMesh) { m.material = ghostOk; m.castShadow = false; m.receiveShadow = false; }
+  });
   scene.add(o); ghost = { obj: o, type };
 }
 function setStatus(txt, cls = '') { const s = $('#status'); s.textContent = txt; s.className = cls; }
@@ -324,13 +331,20 @@ function doClick() {
     if (hovered) { removeBuilding(hovered); hovered = null; updatePreview(); }
   } else if (tool === 'move') {
     if (!moving) {
-      if (hovered) { moving = hovered; rot = moving.rot; moving.obj.visible = false; updatePreview(); }
+      if (hovered) {
+        moving = hovered; rot = moving.rot; moving.obj.visible = false;
+        if (moving.type === 'arnavut_kaldirimi') syncRoadNeighbors(placed, moving);
+        updatePreview();
+      }
     } else {
       updatePreview();
       if (ghost && ghost.ok) {
+        const wasRoad = moving.type === 'arnavut_kaldirimi';
         moving.x = ghost.cell.x; moving.z = ghost.cell.z; moving.rot = ghost.rot;
         placeObj(moving.obj, moving.type, moving.rot, moving.x, moving.z);
-        moving.obj.visible = true; moving = null; updatePreview();
+        moving.obj.visible = true; moving = null;
+        if (wasRoad) syncRoadNeighbors(placed);
+        updatePreview();
       }
     }
   }
@@ -380,7 +394,11 @@ function paintAtCell(x, z) {
 
 function cancelAction() {
   stopPainting();
-  if (moving) { moving.obj.visible = true; moving = null; }
+  if (moving) {
+    const wasRoad = moving.type === 'arnavut_kaldirimi';
+    moving.obj.visible = true; moving = null;
+    if (wasRoad) syncRoadNeighbors(placed);
+  }
   updatePreview();
 }
 function rotate() { rot = (rot + 1) % 4; updatePreview(); }
@@ -499,15 +517,24 @@ function setTool(t) {
 function serialize() {
   return { version: 1, grid: { cols: COLS, rows: ROWS, cellSize: CELL }, buildings: placed.map(p => ({ type: p.type, x: p.x, z: p.z, rot: p.rot })) };
 }
-function clearAll() { [...placed].forEach(removeBuilding); }
+function clearAll() {
+  deferRoadSync = true;
+  try { [...placed].forEach(removeBuilding); } finally { deferRoadSync = false; }
+}
 function deserialize(data) {
   if (!data || !Array.isArray(data.buildings)) throw new Error('Geçersiz şehir dosyası');
   clearAll();
   let skipped = 0;
-  for (const b of data.buildings) {
-    const r = ((b.rot | 0) % 4 + 4) % 4;
-    if (byId[b.type] && isValid(b.type, b.x, b.z, r)) addBuilding(b.type, b.x, b.z, r); else skipped++;
+  deferRoadSync = true;
+  try {
+    for (const b of data.buildings) {
+      const r = ((b.rot | 0) % 4 + 4) % 4;
+      if (byId[b.type] && isValid(b.type, b.x, b.z, r)) addBuilding(b.type, b.x, b.z, r); else skipped++;
+    }
+  } finally {
+    deferRoadSync = false;
   }
+  syncRoadNeighbors(placed);
   setStatus(`Şehir yüklendi (${placed.length} yapı${skipped ? `, ${skipped} atlandı` : ''})`);
 }
 $('#b-save').onclick = () => { localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); setStatus('Şehir kaydedildi (tarayıcı)'); };
@@ -620,6 +647,7 @@ renderer.setAnimationLoop(() => {
 // test/hata ayiklama icin
 window.__city = {
   placed, addBuilding, removeBuilding, isValid, serialize, deserialize,
+  syncRoadNeighbors: () => syncRoadNeighbors(placed, moving),
   camera, controls, scene, renderer, THREE, templates,
   atmosphere, water, shadows, ground, post,
   isoCamera, eyeLevelCamera, setPostFxEnabled,

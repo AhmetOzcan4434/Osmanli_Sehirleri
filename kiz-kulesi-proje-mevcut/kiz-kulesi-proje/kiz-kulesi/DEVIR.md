@@ -16,10 +16,12 @@ Kiz Kulesi'nin gercekci, watertight 3D modeli (Sculta-Pipe) + gercekci Bogaz sah
 - ishak_pasa_sarayi.glb / _blueprint.svg / preview_ishakpasa_quad.png / preview_ishakpasa_left.png : Ishak Pasa Sarayi ciktilari (`hideNodes: []`, `buildings.js` footprint `24x10` hucre).
 - izmir_saat_kulesi.pipe : Izmir Saat Kulesi (Konak Meydani, 1901) model kaynagi (Sculta-Pipe, Z-up, 1:1 metrik olcek: 9.80x9.80x25.00m, z=0.00m oturtma). 25 kati parca + 316 instance / 43 proto (WT=ok NM=0). 4 basamakli hacvari beyaz mermer kaide, 4 ana yonde ferforje demir kapilar, 4 capraz yonde 3 kemerli fiskiyeli/yalakli ve krem kalkertasi kubbeli sebil cesmeler, 24 kemerli gul rengi mermer sutunlu acik revak galerisi, baklava kafes kabartmali sekizgen govde (4 nis + 4 ay-yildiz madalyon), mukarnas konsollu 4 kadranli saat odasi, acik 8 kemerli fener, patineli yesil bakir kubbe ve bronz hilal alem.
 - izmir_saat_kulesi.glb / _blueprint.svg / preview_izmir_quad.png / preview_izmir_front.png / preview_izmir_iso.png : Izmir Saat Kulesi ciktilari (`hideNodes: []`, `buildings.js` footprint `2x2` hucre).
+- sultanahmet_camii.pipe : Sultanahmet Camii (Istanbul, 1609-1617) model kaynagi (Sculta-Pipe, Z-up, 1:1 metrik olcek: 69.20x126.22x63.97m, z=0.00m oturtma). 38 kati parca + 552 instance / 70 proto (WT=ok NM=0). Kademeli piramidal harim kutlesi ve kenetli kubbe sistemi (28 pencereli payandali kasnak uzerinde 25.5 m capli ana kubbe, capraz ucucu payandali 4 ana yarim kubbe, 12 eksedra ceyrek kubbe, 4 kose kubbesi, 4 sekizgen agirlik kulesi ve 8 dis payanda kulecigi), 6 ince yivli minare (4 harim kose minaresi 3'er serefeli 64.0 m + 2 avlu on kose minaresi 2'ser serefeli 47.6 m; toplam 16 serefe, 3 kademeli mukarnas korkuluklar, turkuaz cini yaka, kursun kulah ve altin alemler), 6 aciklikli cift katli dis yan galeriler (yan mahfil) ve alci sebekeli / almasik kemerli cok katli pencereler, 9x8 revakli ic avlu (gergi demirli 26 mermer sutun, 30 kucuk kursun kubbe, acik gecisli ve kanatlari acik tunc kapili 3 tac kapi, merkezde altigen kubbeli sadirvan) ve tam 9 aciklikli Son Cemaat Yeri cephesi (anitsal mukarnas kavsarali mermer Harim Cumle Kapisi / ic kapi, aralik kundekari ceviz-bronz cift kanat ve derin kapi araligi, 2 mermer mihrabiye, 2 yan kapi ve iki katli pencereler ile Meydan -> Avlu -> Harim kesintisiz gecis).
+- sultanahmet_camii.glb / _blueprint.svg / preview_sultanahmet_quad.png / preview_sultanahmet_front.png / preview_sultanahmet_iso.png : Sultanahmet Camii ciktilari (`hideNodes: []`, `buildings.js` footprint `14x26` hucre).
 - viewer.html : Kiz Kulesi Three.js goruntuleyici.
 - topkapi.html : Topkapi Sarayi Kulliyesi icin ayri Three.js goruntuleyici.
 - zeyrek.html : Zeyrek Evi icin ayri Three.js sokak goruntuleyici (Foto 1 ve Foto 2 birebir kamera acilari, ahsap lifi/kiremit/Arnavut kaldirimi dokulari, SSAO, HDRI).
-- city.html / city.js / buildings.js : SimCity tarzinda sehir kurucu (`/city`).
+- city.html / city.js / buildings.js / tiles.js : SimCity tarzinda sehir kurucu (`/city`) ve prosedurel Arnavut kaldirimi karo/bordur sistemi.
 - server.mjs : Statik sunucu (port 8080; /, /city, /topkapi.html, /zeyrek.html).
 - package.json : bagimliliklar (sculta-3d@0.4.6, three).
 
@@ -37,6 +39,7 @@ Model yeniden uretme:
     npx sculta-3d eval --strict --scene --size 1400 --view quad --render preview_safranbolu_quad.png --out safranbolu_konagi.glb --draw safranbolu_konagi_blueprint.svg safranbolu_konagi.pipe
     npx sculta-3d eval --strict --scene --size 1400 --view quad --render preview_ishakpasa_quad.png --out ishak_pasa_sarayi.glb --draw ishak_pasa_sarayi_blueprint.svg ishak_pasa_sarayi.pipe
     npx sculta-3d eval --strict --scene --size 1400 --view quad --render preview_izmir_quad.png --out izmir_saat_kulesi.glb --draw izmir_saat_kulesi_blueprint.svg izmir_saat_kulesi.pipe
+    npx sculta-3d eval --strict --scene --size 1400 --view quad --render preview_sultanahmet_quad.png --out sultanahmet_camii.glb --draw sultanahmet_camii_blueprint.svg sultanahmet_camii.pipe
     npx sculta-3d eval --scene --out topkapi_sarayi.stl topkapi_sarayi.pipe
 Hedef: WT=ok NM=0 (watertight, manifold).
 
@@ -48,8 +51,10 @@ Hedef: WT=ok NM=0 (watertight, manifold).
 - Cok kureli birlesimlere cut uygulama. inst(proto, at, rot, scale, name) ucuz; gecici parcalar '_' ile baslar.
 
 ## Durum
-- Kiz Kulesi, Topkapi Sarayi, Zeyrek Evi, Safranbolu Konagi, Ishak Pasa Sarayi ve Izmir Saat Kulesi modelleri tamam ve `--strict` (WT=ok NM=0) ile dogrulandi.
+- Kiz Kulesi, Topkapi Sarayi, Zeyrek Evi, Safranbolu Konagi, Ishak Pasa Sarayi, Izmir Saat Kulesi ve Sultanahmet Camii modelleri tamam ve `--strict` (WT=ok NM=0) ile dogrulandi.
 - Topkapi Sarayi ayri `topkapi.html` goruntuleyicisinde konumlandirildi; Kiz Kulesi (`viewer.html`) orijinal haliyle korunarak ustten gecis linki eklendi.
 - Ishak Pasa Sarayi `/city` SimCity sehir kurucusuna `Saraylar` kategorisinde eklendi (`footprint: { w: 24, d: 10 }`, `scale: 1.0`).
 - Izmir Saat Kulesi `/city` SimCity sehir kurucusuna `Simgeler` kategorisinde eklendi (`footprint: { w: 2, d: 2 }`, `scale: 1.0`).
+- Sultanahmet Camii `/city` SimCity sehir kurucusuna `Camiler` kategorisinde eklendi (`footprint: { w: 14, d: 26 }`, `scale: 1.0`); v3 ile acik gecisli tac kapilar, tam Son Cemaat Yeri cephesi ve anitsal Harim Cumle Kapisi (ic kapi) eklendi.
+- `Arnavut Kaldirimi` (`tiles.js` + `city.js`) 1024x1024 duzensiz Osmanli parke tasi PBR haritalari (`map`/`normalMap`/`roughnessMap`/`aoMap`), genis meydanlarda 5 m tekrari gideren world-space eskitme shader'i ve komsuya duyarli kesme kufeki bordur taslari (`syncRoadNeighbors`) ile iyilestirildi.
 
