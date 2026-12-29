@@ -89,7 +89,7 @@ const post = createPostProcessing(renderer, scene, camera, { enabled: true, ao: 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
 controls.enableDamping = true; controls.dampingFactor = 0.12;
-controls.maxPolarAngle = Math.PI * 0.56; controls.minDistance = 12; controls.maxDistance = Math.max(1200, W * 1.8);
+controls.maxPolarAngle = Math.PI * 0.56; controls.minDistance = 4; controls.zoomToCursor = true; controls.zoomSpeed = 1.4; controls.screenSpacePanning = true; controls.panSpeed = 1.2; controls.maxDistance = Math.max(1200, W * 1.8);
 function isoCamera() {
   controls.target.set(W / 2, 0, H / 2);
   camera.position.set(W / 2 + 280, 260, H / 2 + 280);
