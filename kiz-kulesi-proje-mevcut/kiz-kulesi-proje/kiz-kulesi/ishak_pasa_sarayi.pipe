@@ -1,0 +1,662 @@
+# Ishak Pasa Sarayi (Dogubayazit, Agri, completed 1784)
+# 1:1 Real-World Metric Scale (units: meters, Z-up, base flush at z = 0.00 m for unified map)
+# Orientation: East (+X) = 1st Courtyard & Main Crown Gate (Tac Kapi)
+#              West (-X) = Harem Wing & Beveled Outer Fortress Bastion Terrace
+#              South (-Y) = Iconic High Battered Retaining Wall Facade (photo 1 view)
+#              North (+Y) = Mosque, Banded Minaret, Divan & North Gorge Fortress Wall
+# Dimensions: ~114 m (E-W) x 49 m (N-S) x 41.4 m (minaret finial)
+
+units("m")
+
+# === 1:1 Master Elevations (meters above flat ground datum z = 0.00) ===
+z_base  = 0.00   # Outer fortress wall base datum (flush on city map y=0)
+z_c1    = 1.80   # 1st Courtyard (Birinci Avlu) paved floor level
+z_c2    = 3.40   # 2nd Courtyard (Ikinci Avlu) paved floor level
+z_wt    = 4.20   # West outer bastion terrace (dry grass meadow around Harem)
+z_w_lo  = 4.80   # Transition between darker lower ashlar & honey sandstone upper wall
+z_hw_w  = 8.40   # West outer bastion fortress wall crest
+z_hw_1  = 9.60   # 1st Courtyard outer fortress wall crest
+z_hw_2  = 10.60  # 2nd Courtyard South fortress wall crest
+z_hf1   = 9.90   # Harem division between reddish stone plinth & cream upper story
+z_hf2   = 15.80  # Harem upper cornice / eave elevation
+
+# === Geometry Helpers ===
+def rect_pts(x0, y0, x1, y1) = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def oct_pts(cx, cy, r) = [(cx + r * cos(2 * pi * i / 8), cy + r * sin(2 * pi * i / 8)) for i in range(8)]
+def poly_n(cx, cy, r, n) = [(cx + r * cos(2 * pi * i / n), cy + r * sin(2 * pi * i / n)) for i in range(n)]
+
+def arch_x(w, h, d) = (
+  box(d, w, h - w / 2, at=(0, 0, (h - w / 2) / 2))
+  | add(cyl(w / 2, d, segs=16, axis=x, at=(0, 0, h - w / 2)))
+)
+def arch_y(w, h, d) = (
+  box(w, d, h - w / 2, at=(0, 0, (h - w / 2) / 2))
+  | add(cyl(w / 2, d, segs=16, axis=y, at=(0, 0, h - w / 2)))
+)
+
+def hip_roof(x0, y0, x1, y1, z0, h, rx, ry) = loft([
+  (z0, rect_pts(x0, y0, x1, y1)),
+  (z0 + h, rect_pts(x0 + rx, y0 + ry, x1 - rx, y1 - ry))
+], segs=8)
+
+# Pointed-top monumental Seljuk/Ottoman portal cutter (single clean loft, zero internal seam)
+def p_arch_x(w, h, d) = loft([
+  (0.0,      rect_pts(-d / 2, -w / 2, d / 2, w / 2)),
+  (h * 0.58, rect_pts(-d / 2, -w / 2, d / 2, w / 2)),
+  (h * 0.74, rect_pts(-d / 2, -w * 0.41, d / 2, w * 0.41)),
+  (h * 0.88, rect_pts(-d / 2, -w * 0.24, d / 2, w * 0.24)),
+  (h,        rect_pts(-d / 2, -0.10, d / 2, 0.10))
+], segs=8)
+def p_arch_y(w, h, d) = loft([
+  (0.0,      rect_pts(-w / 2, -d / 2, w / 2, d / 2)),
+  (h * 0.58, rect_pts(-w / 2, -d / 2, w / 2, d / 2)),
+  (h * 0.74, rect_pts(-w * 0.41, -d / 2, w * 0.41, d / 2)),
+  (h * 0.88, rect_pts(-w * 0.24, -d / 2, w * 0.24, d / 2)),
+  (h,        rect_pts(-0.10, -d / 2, 0.10, d / 2))
+], segs=8)
+
+# ==============================================================================
+# 1. SOLID PLATFORM PLINTHS, COURTYARD PAVING & OUTER FORTRESS RETAINING WALLS
+# ==============================================================================
+_west_outer = [
+  (-56.0, -13.5), (-48.5, -23.5), (-14.0, -23.5),
+  (-14.0,  22.5), (-48.5,  22.5), (-56.0,  13.5)
+]
+_west_inner = [
+  (-54.0, -12.8), (-47.6, -21.5), (-16.0, -21.5),
+  (-16.0,  20.5), (-47.6,  20.5), (-54.0,  12.8)
+]
+
+_c2_outer = rect_pts(-15.8, -23.5, 20.0, 22.0)
+_c2_inner = rect_pts(-14.0, -21.3, 18.2, 20.0)
+
+_c1_outer = rect_pts(19.2, -19.5, 52.5, 21.2)
+_c1_inner = rect_pts(20.6, -17.7, 50.5, 19.2)
+
+# Solid foundation fills seated strictly at z = 0.00 m (inset inside outer walls to prevent bleed-through)
+_west_fill_poly = [
+  (-55.2, -13.2), (-48.1, -22.6), (-14.5, -22.6),
+  (-14.5,  21.6), (-48.1,  21.6), (-55.2,  13.2)
+]
+_c2_fill_poly = rect_pts(-15.0, -22.6, 19.3, 21.2)
+_c1_fill_poly = rect_pts(19.8, -18.8, 51.8, 20.5)
+
+west_terrace_fill = extrude2d(_west_fill_poly, z_base, z_wt - 0.10)
+  | mat("lower_ashlar_stone", color=(0.60, 0.44, 0.31), roughness=0.90)
+
+west_terrace_grass = extrude2d(_west_inner, z_wt - 0.12, z_wt)
+  | mat("terrace_dry_grass", color=(0.49, 0.49, 0.30), roughness=0.94)
+
+c2_platform_fill = extrude2d(_c2_fill_poly, z_base, z_c2)
+  | mat("courtyard_flagstone", color=(0.86, 0.79, 0.65), roughness=0.84)
+
+c1_platform_fill = extrude2d(_c1_fill_poly, z_base, z_c1)
+  | mat("courtyard_flagstone", color=(0.84, 0.77, 0.63), roughness=0.85)
+
+# Lower darker weathered ashlar masonry band around outer fortress walls (z = 0 .. z_w_lo)
+west_wall_lower = extrude2d(_west_outer, z_base, z_w_lo, holes=[_west_inner])
+  | mat("lower_ashlar_stone", color=(0.59, 0.43, 0.31), roughness=0.90)
+
+c2_wall_lower = extrude2d(_c2_outer, z_base, z_w_lo, holes=[_c2_inner])
+  | mat("lower_ashlar_stone", color=(0.59, 0.43, 0.31), roughness=0.90)
+
+c1_wall_lower = extrude2d(_c1_outer, z_base, z_w_lo, holes=[_c1_inner])
+  | cut(box(4.5, 6.2, 5.2, at=(51.5, -1.5, z_c1 + 2.5)))
+  | mat("lower_ashlar_stone", color=(0.60, 0.44, 0.31), roughness=0.89)
+
+# Upper warm honey/mustard cut sandstone fortress walls (z_w_lo .. wall crest)
+west_wall_upper = extrude2d(_west_outer, z_w_lo, z_hw_w, holes=[_west_inner])
+  | mat("honey_sandstone_wall", color=(0.81, 0.61, 0.38), roughness=0.84)
+
+# Slight inward step/notch on South wall of 2nd courtyard with rhythmic dark rectangular windows
+_c2_win_cuts = [(-11.0 + i * 3.1, -22.5, 8.20) for i in range(10)]
+c2_wall_upper = extrude2d(_c2_outer, z_w_lo, z_hw_2, holes=[_c2_inner])
+  | cut(box(1.30, 3.6, 1.85), at=_c2_win_cuts)
+  | cut(box(3.4, 38.0, 7.6, at=(-15.0, -1.0, z_c2 + 3.8)))
+  | cut(box(3.2, 38.0, 7.6, at=( 19.0, -1.0, z_c2 + 3.8)))
+  | mat("honey_sandstone_wall", color=(0.83, 0.63, 0.39), roughness=0.82)
+
+# Dark interior backing behind 2nd courtyard south fortress windows
+c2_win_backing = box(31.5, 0.60, 2.60, at=(3.0, -21.9, 8.20))
+  | mat("recessed_dark_win", color=(0.13, 0.10, 0.08), roughness=0.70)
+
+c1_wall_upper = extrude2d(_c1_outer, z_w_lo, z_hw_1, holes=[_c1_inner])
+  | cut(box(4.5, 6.2, 5.8, at=(51.5, -1.5, z_c1 + 2.9)))
+  | mat("honey_sandstone_wall", color=(0.83, 0.64, 0.40), roughness=0.82)
+
+# Slight sandstone coping / parapet cap along top of outer fortress walls
+_coping_w = extrude2d(_west_outer, z_hw_w, z_hw_w + 0.36, holes=[_west_inner])
+_coping_2 = extrude2d([(-14.6, -23.7), (20.2, -23.7), (20.2, -21.1), (-14.6, -21.1)], z_hw_2, z_hw_2 + 0.40)
+_coping_1 = extrude2d([(19.6, -19.7), (52.7, -19.7), (52.7, -17.5), (19.6, -17.5)], z_hw_1, z_hw_1 + 0.38)
+outer_wall_coping = _coping_w | add(_coping_2) | add(_coping_1)
+  | mat("warm_mustard_trim", color=(0.87, 0.69, 0.42), roughness=0.78)
+
+# Sloped masonry buttresses & bastion piers along outer walls (payandalar & kose burclari)
+_buttress_s = loft([
+  (0.0, [(-0.90, -1.25), (0.90, -1.25), (0.90, 0.30), (-0.90, 0.30)]),
+  (5.2, [(-0.80, -0.35), (0.80, -0.35), (0.80, 0.30), (-0.80, 0.30)]),
+  (7.6, [(-0.75, -0.10), (0.75, -0.10), (0.75, 0.30), (-0.75, 0.30)])
+], segs=8)
+  | mat("lower_ashlar_stone", color=(0.64, 0.47, 0.33), roughness=0.87)
+
+inst(_buttress_s, at=[
+  (-42.0, -23.5, 0), (-32.0, -23.5, 0), (-22.0, -23.5, 0),
+  (-8.0,  -23.5, 0), (  4.0, -23.5, 0), ( 15.0, -23.5, 0),
+  ( 28.0, -19.5, 0), ( 39.0, -19.5, 0)
+], name="south_wall_buttresses")
+
+_buttress_n = _buttress_s | rot(0, 0, 180)
+inst(_buttress_n, at=[
+  (-40.0, 22.5, 0), (-26.0, 22.5, 0), (-12.0, 22.0, 0),
+  (  2.0, 22.0, 0), ( 16.0, 22.0, 0), ( 31.0, 21.2, 0), (44.0, 21.2, 0)
+], name="north_wall_buttresses")
+
+# Heavy corner bastions anchoring the beveled West prow and fortress angles
+_corner_bastion = extrude2d(oct_pts(0, 0, 2.05), 0.0, 8.70)
+  | add(extrude2d(oct_pts(0, 0, 2.25), 8.65, 9.05))
+  | mat("lower_ashlar_stone", color=(0.63, 0.46, 0.33), roughness=0.87)
+inst(_corner_bastion, at=[
+  (-55.6, -13.2, 0), (-55.6, 13.2, 0), (-48.2, -23.0, 0), (-48.2, 22.0, 0),
+  ( 52.2, -19.2, 0), ( 52.2, 20.8, 0)
+], name="corner_bastions")
+
+# Taller crease bastion at the iconic South wall step-in (x = 20.0, y = -23.5)
+south_step_bastion = box(3.4, 5.2, 10.9, z0=0, at=(19.8, -21.4, 0))
+  | add(box(3.8, 5.6, 0.42, z0=10.8, at=(19.8, -21.4, 0)))
+  | mat("honey_sandstone_wall", color=(0.82, 0.62, 0.38), roughness=0.83)
+
+# Low weathered stone wall rubble mounds inside West outer bastion terrace (matching photo 3)
+_west_ruin_low = box(7.5, 4.2, 1.15, at=(-49.5, -14.8, z_wt + 0.55))
+  | add(box(5.4, 3.0, 0.90, at=(-51.2, -11.5, z_wt + 0.42)))
+  | add(box(6.2, 1.2, 1.40, at=(-49.8, 12.2, z_wt + 0.68)))
+  | mat("lower_ashlar_stone", color=(0.65, 0.49, 0.36), roughness=0.92)
+
+# Subtle dark sandstone relief stone bands wrapping the south face for visual warmth & masonry depth
+_south_band_1 = box(35.0, 0.16, 0.42, at=(2.5, -23.54, 6.20))
+  | add(box(35.0, 0.16, 0.36, at=(2.5, -23.54, 9.75)))
+  | add(box(32.5, 0.16, 0.40, at=(36.2, -19.54, 6.10)))
+  | add(box(32.5, 0.16, 0.34, at=(36.2, -19.54, 8.95)))
+  | add(box(34.0, 0.16, 0.38, at=(-31.5, -23.54, 6.40)))
+  | mat("warm_mustard_trim", color=(0.86, 0.67, 0.40), roughness=0.79)
+
+# Small decorative south-facing buttress window sills on 2nd courtyard wall
+_sill_s = box(1.55, 0.24, 0.18) | mat("warm_mustard_trim", color=(0.88, 0.70, 0.43), roughness=0.76)
+inst(_sill_s, at=[(-11.0 + i * 3.1, -23.56, 7.22) for i in range(10)], name="c2_south_win_sills")
+
+# ==============================================================================
+# 2. 1ST COURTYARD (BIRINCI AVLUL), MAIN CROWN GATE (TAC KAPI) & EAST WINGS
+# ==============================================================================
+# Monumental East Main Crown Gate (Tac Kapi) centered at x = +52.5, y = -1.5
+# Projects East to x = +55.4, rises to z = 14.3 m (towering proudly above flanking roofs!)
+g1_x = 52.8
+g1_y = -1.5
+tac_kapi_main = box(4.8, 10.6, 14.1, z0=0, at=(g1_x, g1_y, 0))
+  | cut(p_arch_x(4.4, 7.2, 6.4) | move(g1_x + 0.1, g1_y, z_c1))
+  | cut(p_arch_x(6.2, 10.6, 2.8) | move(g1_x + 2.0, g1_y, z_c1))
+  | cut(box(1.6, 1.6, 2.4, at=(g1_x + 2.3, g1_y - 3.95, 6.4)))
+  | cut(box(1.6, 1.6, 2.4, at=(g1_x + 2.3, g1_y + 3.95, 6.4)))
+  | add(box(5.4, 11.4, 0.65, z0=13.85, at=(g1_x, g1_y, 0)))
+  | add(box(5.2, 11.0, 0.42, z0=12.60, at=(g1_x, g1_y, 0)))
+  | mat("portal_amber_stone", color=(0.80, 0.53, 0.29), roughness=0.76)
+
+# Outer carved portal frame moldings & corner colonnettes on Tac Kapi
+tac_kapi_trim = box(0.38, 8.2, 11.8, at=(g1_x + 2.38, g1_y, z_c1 + 5.9))
+  | cut(box(1.2, 6.8, 10.8, at=(g1_x + 2.38, g1_y, z_c1 + 5.4)))
+  | add(box(0.55, 11.2, 0.72, at=(g1_x + 2.42, g1_y, 13.05)))
+  | add(cyl(0.28, 6.8, segs=12, z0=z_c1, at=(g1_x + 2.26, g1_y - 3.2, 0)))
+  | add(cyl(0.28, 6.8, segs=12, z0=z_c1, at=(g1_x + 2.26, g1_y + 3.2, 0)))
+  | mat("warm_mustard_trim", color=(0.88, 0.70, 0.42), roughness=0.74)
+
+# Dark wrought-iron/timber main gate door leaf inside Tac Kapi + entrance recess backing
+tac_kapi_door = box(0.42, 4.3, 6.2, z0=z_c1, at=(g1_x - 0.8, g1_y, 0))
+  | mat("iron_gate_dark", color=(0.16, 0.14, 0.13), metallic=0.55, roughness=0.50)
+
+# Monumental stepped stone entrance apron connecting z = 0.00 street to z_c1 = 1.80 threshold
+tac_kapi_stairs = (
+  box(3.4, 9.2, 0.45, z0=0.00, at=(56.2, g1_y, 0))
+  | add(box(2.7, 8.2, 0.45, z0=0.45, at=(55.85, g1_y, 0)))
+  | add(box(2.0, 7.2, 0.45, z0=0.90, at=(55.50, g1_y, 0)))
+  | add(box(1.3, 6.2, 0.45, z0=1.35, at=(55.15, g1_y, 0)))
+  | add(box(0.85, 1.0, 1.15, z0=0.00, at=(57.4, g1_y - 4.3, 0)))
+  | add(box(0.85, 1.0, 1.15, z0=0.00, at=(57.4, g1_y + 4.3, 0)))
+  | mat("courtyard_flagstone", color=(0.80, 0.72, 0.57), roughness=0.84)
+)
+
+# East Gatehouse Wings flanking the Tac Kapi (with classic blue-slate hipped roofs per photo 2)
+east_wing_south = box(6.8, 12.2, 8.0, z0=z_c1, at=(48.0, -12.6, 0))
+  | cut(arch_x(2.2, 3.8, 1.4), at=[(44.6, -15.2, z_c1), (44.6, -10.0, z_c1)])
+  | mat("honey_sandstone_wall", color=(0.82, 0.62, 0.39), roughness=0.83)
+east_wing_south_roof = hip_roof(44.2, -19.4, 52.5, -6.2, 9.65, 2.75, 2.1, 2.8)
+  | mat("weathered_slate_roof", color=(0.29, 0.34, 0.40), metallic=0.26, roughness=0.48)
+
+east_wing_north = box(6.8, 15.8, 8.0, z0=z_c1, at=(48.0, 11.4, 0))
+  | cut(arch_x(2.2, 3.8, 1.4), at=[(44.6, 7.2, z_c1), (44.6, 11.6, z_c1), (44.6, 16.0, z_c1)])
+  | mat("honey_sandstone_wall", color=(0.82, 0.62, 0.39), roughness=0.83)
+east_wing_north_roof = hip_roof(44.2, 3.0, 52.5, 21.1, 9.65, 2.85, 2.1, 3.4)
+  | mat("weathered_slate_roof", color=(0.29, 0.34, 0.40), metallic=0.26, roughness=0.48)
+
+# 1st Courtyard North Arcade Wing (Stables & Guard Quarters, matching photo 2)
+c1_north_wing = box(25.2, 7.6, 7.9, z0=z_c1, at=(32.6, 15.8, 0))
+  | cut(arch_y(2.3, 3.9, 1.8), at=[(23.0 + i * 4.4, 12.1, z_c1) for i in range(5)])
+  | mat("honey_sandstone_wall", color=(0.83, 0.64, 0.40), roughness=0.82)
+c1_north_backing = box(24.0, 0.8, 4.2, z0=z_c1, at=(32.6, 13.0, 0))
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.72)
+c1_north_roof = hip_roof(19.6, 11.7, 45.8, 21.1, 9.60, 2.85, 3.2, 3.6)
+  | mat("weathered_slate_roof", color=(0.29, 0.34, 0.40), metallic=0.26, roughness=0.48)
+
+# 1st Courtyard South interior shadow alcove / low arched stone service bay
+c1_south_niche = box(20.0, 3.2, 4.6, z0=z_c1, at=(33.0, -16.4, 0))
+  | cut(arch_y(2.2, 3.4, 1.6), at=[(26.0 + i * 4.6, -14.8, z_c1) for i in range(4)])
+  | mat("honey_sandstone_wall", color=(0.80, 0.60, 0.37), roughness=0.85)
+c1_south_niche_back = box(19.2, 0.6, 3.6, z0=z_c1, at=(33.0, -15.6, 0))
+  | mat("recessed_dark_win", color=(0.15, 0.12, 0.10), roughness=0.76)
+
+# Small decorative stone fountain / basin in 1st Courtyard center
+c1_fountain = extrude2d(oct_pts(35.0, -1.5, 1.85), z_c1, z_c1 + 0.72)
+  | cut(extrude2d(oct_pts(35.0, -1.5, 1.48), z_c1 + 0.36, z_c1 + 0.90))
+  | mat("warm_mustard_trim", color=(0.86, 0.69, 0.44), roughness=0.76)
+
+# ==============================================================================
+# 3. DIVIDING MONUMENTAL WALL & 2ND COURTYARD GATE (IKINCI TAC KAPI, x = +19.5)
+# ==============================================================================
+c2_gate_wall = box(2.8, 41.2, 10.6, z0=z_c1, at=(19.4, -0.4, 0))
+  | cut(p_arch_x(5.4, 8.6, 4.6) | move(19.4, -2.0, z_c2))
+  | cut(arch_x(2.8, 5.2, 4.2) | move(19.4, -12.5, z_c2))
+  | cut(arch_x(2.8, 5.2, 4.2) | move(19.4,   8.2, z_c2))
+  | add(box(3.4, 11.4, 13.0, z0=z_c1, at=(19.4, -2.0, 0)))
+  | cut(p_arch_x(5.6, 9.0, 5.2) | move(19.4, -2.0, z_c2))
+  | add(box(3.9, 12.2, 0.62, z0=14.60, at=(19.4, -2.0, 0)))
+  | add(box(3.15, 41.6, 0.45, z0=12.10, at=(19.4, -0.4, 0)))
+  | mat("portal_amber_stone", color=(0.79, 0.54, 0.30), roughness=0.77)
+
+# Dark backing recesses inside side arch niches on 2nd gate wall
+c2_gate_back = box(0.6, 2.8, 5.2, z0=z_c2, at=(19.4, -12.5, 0))
+  | add(box(0.6, 2.8, 5.2, z0=z_c2, at=(19.4,   8.2, 0)))
+  | mat("recessed_dark_win", color=(0.15, 0.12, 0.10), roughness=0.74)
+
+# Stepped stone ramp connecting 1st Courtyard (z=1.80) up to 2nd Courtyard Gate (z=3.40)
+c2_gate_stairs = (
+  box(1.1, 6.2, 0.40, z0=1.80, at=(23.1, -2.0, 0))
+  | add(box(1.1, 6.2, 0.40, z0=2.20, at=(22.2, -2.0, 0)))
+  | add(box(1.1, 6.2, 0.40, z0=2.60, at=(21.3, -2.0, 0)))
+  | add(box(1.1, 6.2, 0.40, z0=3.00, at=(20.4, -2.0, 0)))
+  | mat("courtyard_flagstone", color=(0.82, 0.74, 0.59), roughness=0.84)
+)
+
+# ==============================================================================
+# 4. 2ND COURTYARD (IKINCI AVLU): SELAMLiK / DIVAN WINGS, ARCADES & VAULT DOMES
+# ==============================================================================
+# North-East Selamlik / Divan 2-Story Wing (x = 0.0 .. 18.2, y = 4.6 .. 21.2)
+# Ground floor arcade (revakli galeri) + upper sandstone blind-arcade & arched windows
+divan_wing = box(18.2, 16.6, 11.4, z0=z_c2, at=(9.1, 12.9, 0))
+  | cut(arch_y(2.4, 4.3, 2.6), at=[(2.2 + i * 3.4, 4.6, z_c2) for i in range(5)])
+  | cut(arch_y(1.6, 2.9, 1.5), at=[(2.2 + i * 3.4, 4.6, 9.65) for i in range(5)])
+  | cut(box(15.2, 9.2, 6.2, z0=9.8, at=(9.1, 12.2, 0)))
+  | mat("honey_sandstone_wall", color=(0.83, 0.62, 0.37), roughness=0.80)
+
+# Shaded interior backing behind Divan ground arcade & upper windows
+divan_backing = box(17.0, 1.2, 4.5, z0=z_c2, at=(9.1, 5.9, 0))
+  | add(box(17.0, 0.6, 3.2, z0=9.5, at=(9.1, 5.4, 0)))
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.72)
+
+# Carved warm mustard cornice & upper frieze molding along Divan courtyard facade
+divan_molding = box(18.5, 0.45, 0.42, at=(9.1, 4.52, 8.85))
+  | add(box(18.5, 0.55, 0.50, at=(9.1, 4.52, 14.68)))
+  | mat("warm_mustard_trim", color=(0.88, 0.70, 0.42), roughness=0.76)
+
+# Small sandstone vaulted domes (kucuk tonoz kubbeleri) on Divan/arcade roof deck (photo 1 & 2)
+_small_dome = sphere(1.45, segs=16) | scale(1.0, 1.0, 0.62)
+  | mat("vault_dome_stone", color=(0.74, 0.55, 0.35), roughness=0.82)
+divan_roof_deck = box(18.0, 5.0, 0.65, z0=14.15, at=(9.1, 7.1, 0))
+  | mat("honey_sandstone_wall", color=(0.79, 0.59, 0.36), roughness=0.84)
+inst(_small_dome, at=[(2.2 + i * 3.4, 6.8, 14.65) for i in range(5)], name="divan_vault_domes")
+
+# Classic stone cross-wall ribs inside Divan back gallery (evoking photo 2 ruined bays)
+_divan_rib = box(0.95, 10.6, 7.2, z0=z_c2 + 1.8)
+  | mat("honey_sandstone_wall", color=(0.78, 0.58, 0.35), roughness=0.85)
+inst(_divan_rib, at=[(2.6 + i * 3.6, 15.6, 0) for i in range(4)], name="divan_back_ribs")
+
+# South-side Service Rooms / Kitchens / Open-Cell Arcade Grid (matching photo 2 foreground!)
+c2_south_arcade = box(31.2, 8.4, 6.2, z0=z_c2, at=(3.2, -17.2, 0))
+  | cut(box(3.4, 6.6, 4.6, z0=z_c2 + 1.8), at=[(-9.2 + i * 4.4, -17.2, 0) for i in range(6)])
+  | cut(arch_y(2.0, 3.3, 1.8), at=[(-9.2 + i * 4.4, -13.0, z_c2) for i in range(6)])
+  | mat("honey_sandstone_wall", color=(0.80, 0.60, 0.37), roughness=0.84)
+
+# Two small vaulted domes over the eastern corner kitchen chambers (photo 1/2 roof rhythm)
+c2_kitchen_roof = box(9.4, 7.8, 0.90, z0=9.40, at=(-10.8, -17.2, 0))
+  | mat("honey_sandstone_wall", color=(0.78, 0.58, 0.35), roughness=0.84)
+inst(_small_dome, at=[(-12.6, -17.2, 10.22), (-8.6, -17.2, 10.22)], name="kitchen_vault_domes")
+
+# Pointed arched gallery wall between South kitchens and 2nd courtyard center (photo 1 detail)
+c2_east_side_arch = box(2.4, 9.8, 7.8, z0=z_c2, at=(17.4, -16.8, 0))
+  | cut(arch_x(3.0, 5.2, 3.4) | move(17.4, -16.8, z_c2))
+  | mat("honey_sandstone_wall", color=(0.82, 0.62, 0.38), roughness=0.82)
+
+# Subtle arched gallery connecting Harem & Divan north edge behind Mosque courtyard
+c2_north_passage = box(4.2, 4.2, 8.6, z0=z_c2, at=(-17.2, 19.2, 0))
+  | mat("honey_sandstone_wall", color=(0.80, 0.60, 0.37), roughness=0.83)
+
+# ==============================================================================
+# 5. THE GREAT MOSQUE (CAMI): OVOID TERRACOTTA DOME, CORNER TURRETS & MINARET
+# ==============================================================================
+mx = -7.6
+my = 12.6
+
+# Square/Slightly Rectangular Prayer Hall (Harim: 15.8 m x 16.6 m, z = 3.40 .. 16.50 m)
+mosque_hall = box(15.8, 16.6, 13.1, z0=z_c2, at=(mx, my, 0))
+  | cut(p_arch_y(3.8, 6.2, 1.4) | move(mx, my - 8.1, z_c2))
+  | cut(arch_y(1.4, 2.9, 1.4), at=[(mx - 4.6, my - 8.1, 6.0), (mx + 4.6, my - 8.1, 6.0),
+                                   (mx - 4.6, my - 8.1, 11.4), (mx + 4.6, my - 8.1, 11.4),
+                                   (mx, my - 8.1, 11.4)])
+  | cut(arch_x(1.4, 2.9, 1.4), at=[(mx + 7.8, my - 4.2, 11.4), (mx + 7.8, my + 0.4, 11.4), (mx + 7.8, my + 4.8, 11.4),
+                                   (mx - 7.8, my - 4.2, 11.4), (mx - 7.8, my + 0.4, 11.4)])
+  | cut(arch_y(1.4, 2.9, 1.4), at=[(mx - 4.2, my + 8.1, 11.4), (mx + 0.6, my + 8.1, 11.4), (mx + 4.6, my + 8.1, 11.4)])
+  | add(box(16.6, 17.4, 0.58, z0=16.05, at=(mx, my, 0)))
+  | mat("honey_sandstone_wall", color=(0.80, 0.57, 0.33), roughness=0.80)
+
+# Recessed dark interiors for Mosque portal & arched windows
+mosque_win_core = box(14.0, 14.8, 12.0, z0=z_c2 + 0.2, at=(mx, my, 0))
+  | mat("recessed_dark_win", color=(0.13, 0.10, 0.08), roughness=0.72)
+
+# Carved warm mustard cornice belt & corner pilasters on Mosque prayer hall
+mosque_trim = box(16.2, 17.0, 0.40, at=(mx, my, 10.2))
+  | add(box(16.8, 17.6, 0.45, at=(mx, my, 16.55)))
+  | mat("warm_mustard_trim", color=(0.88, 0.69, 0.41), roughness=0.75)
+
+# Octagonal / 16-sided Drum (Kasnak, r = 6.95 m, z = 16.50 .. 19.35 m) with 16 arched windows
+_m_drum_win = box(0.95, 1.6, 1.65)
+  | move(0, -6.55, 17.92)
+  | radial(16, r=0, axis=z)
+  | move(mx, my, 0)
+mosque_drum = cyl(6.95, 2.95, segs=16, z0=16.45, at=(mx, my, 0))
+  | cut(_m_drum_win)
+  | add(cyl(7.22, 0.42, segs=16, z0=19.12, at=(mx, my, 0)))
+  | mat("honey_sandstone_wall", color=(0.81, 0.58, 0.34), roughness=0.80)
+
+mosque_drum_inner = cyl(6.15, 2.55, segs=16, z0=16.65, at=(mx, my, 0))
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.75)
+
+# Grand Ovoid Reddish-Terracotta Sandstone Dome (iconic signature color in photos 1, 2, 3!)
+mosque_dome = loft([
+  (19.35, poly_n(mx, my, 6.72, 24)),
+  (20.60, poly_n(mx, my, 6.52, 24)),
+  (22.10, poly_n(mx, my, 5.95, 24)),
+  (23.60, poly_n(mx, my, 4.92, 24)),
+  (24.95, poly_n(mx, my, 3.45, 24)),
+  (26.00, poly_n(mx, my, 1.75, 24)),
+  (26.65, poly_n(mx, my, 0.35, 24))
+], segs=24)
+  | mat("dome_terracotta_stone", color=(0.68, 0.30, 0.16), roughness=0.78)
+
+# Subtle darker carved sandstone dome collar ring & gilded bronze alem finial
+mosque_dome_collar = cyl(6.92, 0.34, segs=24, z0=19.28, at=(mx, my, 0))
+  | mat("dome_terracotta_stone", color=(0.56, 0.24, 0.13), roughness=0.82)
+
+def alem_finial(z0, h) = (
+  cyl(0.08, h, segs=10, z0=z0)
+  | add(sphere(0.24, segs=12) | move(0, 0, z0 + h * 0.28))
+  | add(sphere(0.18, segs=12) | move(0, 0, z0 + h * 0.62))
+  | add(sphere(0.12, segs=12) | move(0, 0, z0 + h * 0.88))
+  | mat("bronze_alem", color=(0.78, 0.60, 0.22), metallic=0.88, roughness=0.25)
+)
+mosque_alem = alem_finial(26.55, 2.15) | move(mx, my, 0)
+
+# 4 Octagonal Corner Weight Turrets (agirlik kulesi) on Mosque roof corners (photo 1!)
+_corner_turret_base = extrude2d(oct_pts(0, 0, 1.05), 16.40, 18.60)
+  | mat("honey_sandstone_wall", color=(0.82, 0.60, 0.35), roughness=0.80)
+_corner_turret_cap = loft([
+  (18.55, oct_pts(0, 0, 1.16)),
+  (19.65, oct_pts(0, 0, 0.68)),
+  (20.65, oct_pts(0, 0, 0.08))
+], segs=8)
+  | mat("dome_terracotta_stone", color=(0.68, 0.31, 0.17), roughness=0.78)
+_ct_pts = [
+  (mx - 6.6, my - 7.0, 0), (mx + 6.6, my - 7.0, 0),
+  (mx - 6.6, my + 7.0, 0), (mx + 6.6, my + 7.0, 0)
+]
+inst(_corner_turret_base, at=_ct_pts, name="mosque_corner_turret_bases")
+inst(_corner_turret_cap,  at=_ct_pts, name="mosque_corner_turret_caps")
+
+# East/North-East Mosque Annex Pavilion with Twin Conical Turrets (signature silhouette in photo 1 & 3!)
+annex_x = 3.2
+annex_y = 18.8
+mosque_ne_annex = box(7.6, 5.4, 13.8, z0=z_c2, at=(annex_x, annex_y, 0))
+  | add(box(8.0, 5.8, 0.42, z0=17.05, at=(annex_x, annex_y, 0)))
+  | mat("honey_sandstone_wall", color=(0.81, 0.59, 0.35), roughness=0.80)
+_annex_turret_b = extrude2d(oct_pts(0, 0, 1.38), 17.20, 19.60)
+  | mat("honey_sandstone_wall", color=(0.82, 0.60, 0.36), roughness=0.80)
+_annex_turret_c = loft([
+  (19.55, oct_pts(0, 0, 1.50)),
+  (21.40, oct_pts(0, 0, 0.72)),
+  (22.90, oct_pts(0, 0, 0.08))
+], segs=8)
+  | mat("dome_terracotta_stone", color=(0.66, 0.30, 0.16), roughness=0.78)
+inst(_annex_turret_b, at=[(annex_x - 2.4, annex_y, 0), (annex_x + 2.4, annex_y, 0)], name="ne_annex_turret_bases")
+inst(_annex_turret_c, at=[(annex_x - 2.4, annex_y, 0), (annex_x + 2.4, annex_y, 0)], name="ne_annex_turret_caps")
+
+# Tall Slender Alternating-Band Minaret (Almasik tas bantli minare) at NW edge of Mosque
+mnx = mx - 2.8
+mny = my + 7.2
+
+# Square pedestal (kaide) & octagonal transition (kup)
+minaret_base = box(3.6, 3.6, 16.4, z0=z_c2, at=(mnx, mny, 0))
+  | add(loft([
+      (19.70, rect_pts(mnx - 1.80, mny - 1.80, mnx + 1.80, mny + 1.80)),
+      (21.85, oct_pts(mnx, mny, 1.56))
+    ], segs=8))
+  | mat("minaret_band_cream", color=(0.84, 0.64, 0.39), roughness=0.80)
+
+# Continuous cream sandstone tapered shaft (z = 21.80 .. 34.00 m)
+minaret_shaft_cream = cone(1.48, 1.24, 12.20, segs=20) | align_z0(21.80) | move(mnx, mny, 0)
+  | mat("minaret_band_cream", color=(0.86, 0.67, 0.42), roughness=0.79)
+
+# Alternating proud reddish-terracotta volcanic tuff bands (12 crisp stripes per photos 1-3!)
+_mband = cyl(1.0, 0.44, segs=20) | mat("minaret_band_red", color=(0.56, 0.23, 0.14), roughness=0.80)
+inst(_mband,
+  at=[(mnx, mny, 22.30 + i * 0.96) for i in range(12)],
+  scale=[(1.51 - i * 0.019, 1.51 - i * 0.019, 1.0) for i in range(12)],
+  name="minaret_red_bands")
+
+# Carved stone balcony (serefe) with corbeled underside & parapet balustrade
+minaret_serefe = loft([
+  (33.55, poly_n(mnx, mny, 1.24, 20)),
+  (34.15, poly_n(mnx, mny, 1.66, 20)),
+  (34.62, poly_n(mnx, mny, 2.04, 20)),
+  (35.55, poly_n(mnx, mny, 2.02, 20))
+], segs=20)
+  | cut(cyl(1.66, 1.05, segs=20, z0=34.78, at=(mnx, mny, 0)))
+  | mat("warm_mustard_trim", color=(0.87, 0.68, 0.42), roughness=0.76)
+
+# Upper cylindrical neck (petek) with alternating red tuff rings
+minaret_petek = cone(1.08, 0.96, 3.10, segs=20) | align_z0(34.75) | move(mnx, mny, 0)
+  | mat("minaret_band_cream", color=(0.85, 0.66, 0.41), roughness=0.79)
+_pband = cyl(1.0, 0.36, segs=20) | mat("minaret_band_red", color=(0.56, 0.23, 0.14), roughness=0.80)
+inst(_pband,
+  at=[(mnx, mny, 35.55), (mnx, mny, 36.35), (mnx, mny, 37.15)],
+  scale=[(1.10, 1.10, 1.0), (1.07, 1.07, 1.0), (1.04, 1.04, 1.0)],
+  name="minaret_petek_red_bands")
+
+# Conical stone kulah cap & gilded alem finial (total minaret apex = 42.65 m)
+minaret_kulah = cone(1.10, 0.08, 3.65, segs=20) | align_z0(37.75) | move(mnx, mny, 0)
+  | mat("dome_terracotta_stone", color=(0.68, 0.34, 0.19), roughness=0.78)
+minaret_alem = alem_finial(41.30, 1.35) | move(mnx, mny, 0)
+
+# ==============================================================================
+# 6. OCTAGONAL TURBE (ISHAK PASA TURBESI / KUMBET) IN 2ND COURTYARD
+#    Tucked immediately SW of the Mosque portal (photo 1 & 2 signature!)
+# ==============================================================================
+tx = -12.6
+ty = 2.6
+
+turbe_base = extrude2d(oct_pts(tx, ty, 2.55), z_c2, z_c2 + 1.45)
+  | add(extrude2d(oct_pts(tx, ty, 2.15), z_c2 + 1.40, 10.65))
+  | add(extrude2d(oct_pts(tx, ty, 2.38), 10.45, 10.95))
+  | cut(box(0.75, 1.10, 1.85, at=(tx, ty - 2.10, z_c2 + 2.10)))
+  | mat("honey_sandstone_wall", color=(0.82, 0.60, 0.36), roughness=0.79)
+
+turbe_door_dark = box(0.70, 0.40, 1.75, at=(tx, ty - 1.85, z_c2 + 2.10))
+  | mat("recessed_dark_win", color=(0.13, 0.10, 0.08), roughness=0.72)
+
+turbe_kulah = loft([
+  (10.90, oct_pts(tx, ty, 2.36)),
+  (12.25, oct_pts(tx, ty, 1.42)),
+  (13.85, oct_pts(tx, ty, 0.08))
+], segs=8)
+  | mat("dome_terracotta_stone", color=(0.68, 0.31, 0.17), roughness=0.78)
+turbe_alem = alem_finial(13.78, 0.85) | move(tx, ty, 0)
+
+# Small decorative sandstone courtyard kiosk/tomb shrine next to Turbe (visible in photo 1 & 2)
+courtyard_mini_shrine = box(2.4, 2.2, 2.6, z0=z_c2, at=(-17.2, 2.0, 0))
+  | add(hip_roof(-18.6, 0.7, -15.8, 3.3, z_c2 + 2.55, 1.35, 0.7, 0.8))
+  | mat("honey_sandstone_wall", color=(0.82, 0.61, 0.37), roughness=0.81)
+
+# ==============================================================================
+# 7. HAREM PORTAL (3RD TAC KAPI) & MAIN HAREM WING (PHOTO 1, 2 & 3 STAR)
+# ==============================================================================
+# Monumental Harem Courtyard Portal facing East (+X) into 2nd Courtyard (photo 1 & 2)
+hp_x = -19.8
+hp_y = -6.0
+harem_portal = box(3.6, 8.8, 14.4, z0=z_c2, at=(hp_x, hp_y, 0))
+  | cut(p_arch_x(3.8, 6.8, 4.4) | move(hp_x + 0.4, hp_y, z_c2))
+  | cut(p_arch_x(5.2, 9.6, 1.6) | move(hp_x + 1.4, hp_y, z_c2))
+  | add(box(4.0, 9.4, 0.60, z0=17.60, at=(hp_x, hp_y, 0)))
+  | mat("portal_amber_stone", color=(0.79, 0.53, 0.29), roughness=0.76)
+
+harem_portal_trim = (
+  box(0.42, 6.8, 11.4, at=(hp_x + 1.72, hp_y, z_c2 + 5.7))
+  | cut(box(1.1, 5.6, 10.2, at=(hp_x + 1.72, hp_y, z_c2 + 5.1)))
+  | add(box(0.45, 9.0, 0.55, at=(hp_x + 1.78, hp_y, 16.6)))
+  | mat("warm_mustard_trim", color=(0.88, 0.70, 0.42), roughness=0.75)
+)
+
+harem_portal_door = box(0.42, 3.6, 5.4, z0=z_c2, at=(hp_x - 0.6, hp_y, 0))
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.74)
+
+# South-facing Harem Entrance Niche linking West Harem wall to 2nd courtyard (photo 1 left of mosque)
+harem_south_portal = box(7.6, 3.0, 14.2, z0=z_c2, at=(-25.2, -13.0, 0))
+  | cut(p_arch_y(3.4, 6.6, 3.6) | move(-25.2, -13.4, z_c2))
+  | add(box(8.2, 3.4, 0.55, z0=17.40, at=(-25.2, -13.0, 0)))
+  | mat("portal_amber_stone", color=(0.78, 0.52, 0.29), roughness=0.76)
+harem_south_portal_trim = (
+  box(5.8, 0.40, 10.8, at=(-25.2, -14.42, z_c2 + 5.4))
+  | cut(box(4.6, 1.1, 9.6, at=(-25.2, -14.42, z_c2 + 4.8)))
+  | add(box(7.8, 0.44, 0.52, at=(-25.2, -14.46, 16.4)))
+  | mat("warm_mustard_trim", color=(0.88, 0.70, 0.42), roughness=0.75)
+)
+harem_south_portal_door = box(3.2, 0.42, 5.2, z0=z_c2, at=(-25.2, -12.6, 0))
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.74)
+
+# Main U-Shaped Harem Palace Block (x = -46.8 .. -20.5, y = -13.6 .. +17.2)
+# Lower Basement Plinth (reddish-brown dressed ashlar stone, z = z_wt .. z_hf1, iconic in photo 3!)
+_harem_u_poly = [
+  (-46.8, -13.6), (-20.5, -13.6), (-20.5, -4.5), (-32.0, -4.5),
+  (-32.0,   6.8), (-20.5,   6.8), (-20.5, 17.2), (-46.8, 17.2)
+]
+_harem_u_win_w = [(-46.6, -11.0 + i * 2.55, 12.6) for i in range(11)]
+_harem_u_win_s = [(-44.0 + i * 2.65, -13.4, 12.6) for i in range(8)]
+_harem_u_win_n = [(-44.0 + i * 2.65,  17.0, 12.6) for i in range(9)]
+
+harem_lower_plinth = extrude2d(_harem_u_poly, z_wt - 0.10, z_hf1)
+  | cut(arch_x(2.2, 3.8, 2.6) | move(-46.5, 0.2, z_wt + 0.5))
+  | mat("harem_red_plinth", color=(0.58, 0.37, 0.27), roughness=0.88)
+
+# Small decorative triangular-pedimented stone portal & stair ramp on West Harem face (photo 3 star!)
+harem_west_door_frame = box(1.2, 3.8, 5.2, z0=z_wt, at=(-47.1, 0.2, 0))
+  | cut(arch_x(2.0, 3.6, 2.0) | move(-47.2, 0.2, z_wt + 0.5))
+  | add(loft([
+      (z_wt + 5.1, rect_pts(-47.7, -1.7, -46.5, 2.1)),
+      (z_wt + 6.3, rect_pts(-47.7, -0.1, -46.5, 0.5))
+    ], segs=8))
+  | mat("lower_ashlar_stone", color=(0.48, 0.34, 0.26), roughness=0.86)
+harem_west_door_dark = box(0.45, 1.9, 3.4, z0=z_wt + 0.5, at=(-46.6, 0.2, 0))
+  | mat("recessed_dark_win", color=(0.13, 0.10, 0.08), roughness=0.72)
+harem_west_stairs = (
+  box(4.8, 2.4, 0.55, z0=z_wt, at=(-49.8, 0.2, 0))
+  | add(box(3.6, 2.4, 0.55, z0=z_wt + 0.55, at=(-49.2, 0.2, 0)))
+  | add(box(2.4, 2.4, 0.55, z0=z_wt + 1.10, at=(-48.6, 0.2, 0)))
+  | mat("courtyard_flagstone", color=(0.76, 0.68, 0.56), roughness=0.85)
+)
+
+# Upper Piano Nobile (contrasting pale cream-buff limestone, z = z_hf1 .. z_hf2, photo 3!)
+harem_upper_story = extrude2d(_harem_u_poly, z_hf1, z_hf2)
+  | cut(box(1.8, 1.25, 2.15), at=_harem_u_win_w)
+  | cut(box(1.25, 1.8, 2.15), at=_harem_u_win_s)
+  | cut(box(1.25, 1.8, 2.15), at=_harem_u_win_n)
+  | mat("harem_cream_limestone", color=(0.90, 0.85, 0.72), roughness=0.80)
+
+# Carved sandstone window surrounds & sills on Harem piano nobile (photo 1 & 3)
+_hwin_frame_x = (
+  box(0.24, 1.56, 2.46)
+  | cut(box(0.50, 1.24, 2.14))
+  | add(box(0.32, 1.72, 0.16, at=(0, 0, -1.24)))
+  | mat("warm_mustard_trim", color=(0.82, 0.65, 0.42), roughness=0.78)
+)
+_hwin_frame_y = _hwin_frame_x | rot(0, 0, 90)
+inst(_hwin_frame_x, at=[(-46.82, -11.0 + i * 2.55, 12.6) for i in range(11)], name="harem_win_frames_w")
+inst(_hwin_frame_y, at=[(-44.0 + i * 2.65, -13.62, 12.6) for i in range(8)], name="harem_win_frames_s")
+inst(_hwin_frame_y, at=[(-44.0 + i * 2.65,  17.22, 12.6) for i in range(9)], name="harem_win_frames_n")
+
+# Dark interior window cavities & stone frames wrapping the pale cream Harem upper floor
+harem_win_backing = box(0.6, 28.0, 2.8, at=(-46.0, 1.8, 12.6))
+  | add(box(22.0, 0.6, 2.8, at=(-34.5, -12.8, 12.6)))
+  | add(box(24.0, 0.6, 2.8, at=(-34.0,  16.4, 12.6)))
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.68)
+
+# Horizontal carved stone belt molding (floor divider) & projecting eave cornice on Harem
+_harem_u_outer_belt = [
+  (-47.05, -13.85), (-20.25, -13.85), (-20.25, -4.25), (-31.75, -4.25),
+  (-31.75,   6.55), (-20.25,   6.55), (-20.25, 17.45), (-47.05, 17.45)
+]
+_harem_u_inner_belt = [
+  (-46.40, -13.20), (-20.90, -13.20), (-20.90, -4.90), (-32.40, -4.90),
+  (-32.40,   7.20), (-20.90,   7.20), (-20.90, 16.80), (-46.40, 16.80)
+]
+harem_belt_cornice = extrude2d(_harem_u_outer_belt, z_hf1 - 0.18, z_hf1 + 0.30, holes=[_harem_u_inner_belt])
+  | add(extrude2d(_harem_u_outer_belt, z_hf2 - 0.42, z_hf2 + 0.18, holes=[_harem_u_inner_belt]))
+  | mat("warm_mustard_trim", color=(0.86, 0.69, 0.44), roughness=0.77)
+
+# Classic Dark-Slate / Lead U-Shaped Hipped Roof over Harem Wings (matching photo 2!)
+harem_roof_west  = hip_roof(-47.5, -14.2, -31.5, 17.8, z_hf2 + 0.12, 3.65, 5.2, 5.2)
+  | mat("weathered_slate_roof", color=(0.28, 0.33, 0.39), metallic=0.28, roughness=0.47)
+harem_roof_south = hip_roof(-34.0, -14.2, -19.8, -4.0, z_hf2 + 0.12, 3.25, 3.0, 4.4)
+  | mat("weathered_slate_roof", color=(0.28, 0.33, 0.39), metallic=0.28, roughness=0.47)
+harem_roof_north = hip_roof(-34.0,   6.2, -19.8, 17.8, z_hf2 + 0.12, 3.35, 3.0, 4.8)
+  | mat("weathered_slate_roof", color=(0.28, 0.33, 0.39), metallic=0.28, roughness=0.47)
+
+# Low stone parapet walls closing the small sunlit inner Harem court
+harem_inner_court_wall = box(1.8, 12.2, 8.8, z0=z_c2, at=(-21.2, 1.2, 0))
+  | mat("honey_sandstone_wall", color=(0.82, 0.62, 0.38), roughness=0.83)
+
+# ==============================================================================
+# 8. PROMINENT HAREM CONICAL-ROOFED TOWER (PHOTO 1 LEFT, PHOTO 2 & PHOTO 3)
+#    Massive square rough-stone base + octagonal drum + reddish conical cap
+# ==============================================================================
+htx = -33.2
+hty = -7.0
+
+harem_tower_base = box(9.4, 9.2, 10.6, z0=z_hf1 - 1.0, at=(htx, hty, 0))
+  | add(box(9.8, 9.6, 0.45, z0=19.25, at=(htx, hty, 0)))
+  | mat("harem_red_plinth", color=(0.62, 0.41, 0.29), roughness=0.87)
+
+harem_tower_drum = extrude2d(oct_pts(htx, hty, 2.75), 19.60, 22.85)
+  | cut(box(0.75, 6.2, 1.35, at=(htx, hty, 21.45)))
+  | cut(box(6.2, 0.75, 1.35, at=(htx, hty, 21.45)))
+  | add(extrude2d(oct_pts(htx, hty, 2.95), 22.65, 23.02))
+  | mat("honey_sandstone_wall", color=(0.80, 0.58, 0.34), roughness=0.80)
+
+harem_tower_drum_core = extrude2d(oct_pts(htx, hty, 2.10), 19.90, 22.55)
+  | mat("recessed_dark_win", color=(0.14, 0.11, 0.09), roughness=0.72)
+
+harem_tower_kulah = loft([
+  (22.98, oct_pts(htx, hty, 3.00)),
+  (24.85, oct_pts(htx, hty, 1.62)),
+  (26.75, oct_pts(htx, hty, 0.10))
+], segs=8)
+  | mat("dome_terracotta_stone", color=(0.67, 0.30, 0.17), roughness=0.78)
+
+harem_tower_alem = alem_finial(26.68, 1.15) | move(htx, hty, 0)
+
+# Small square masonry chimney / lantern on West Harem roof (subtle historic detail)
+harem_chimney = box(1.3, 1.3, 2.6, z0=18.2, at=(-38.6, 5.2, 0))
+  | add(box(1.55, 1.55, 0.25, z0=20.7, at=(-38.6, 5.2, 0)))
+  | mat("honey_sandstone_wall", color=(0.81, 0.60, 0.36), roughness=0.83)

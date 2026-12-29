@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kız Kulesi — Gerçekçi Boğaz, Gökyüzü, SSAO &amp; HDRI 3D Sahne</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/three/build/three.module.js",
+      "three/addons/": "/three/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #06101e;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f1f5f9; user-select: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    .hud-top {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px;
+      pointer-events: none; z-index: 10;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(8, 15, 28, 0.76); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .brand { padding: 10px 14px; }
+    .brand h1 { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: #f8fafc; }
+    .brand p { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+
+    .top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 5px; padding: 5px; }
+
+    .render-tuner {
+      padding: 9px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      font-size: 11.5px; color: #cbd5e1;
+    }
+    .slider-group { display: flex; align-items: center; gap: 6px; }
+    .slider-group span.lbl { font-weight: 600; color: #e2e8f0; }
+    .slider-group span.val { font-family: ui-monospace, monospace; font-size: 11px; color: #93c5fd; min-width: 28px; text-align: right; }
+    input[type="range"] {
+      width: 68px; height: 4px; accent-color: #facc15; cursor: pointer;
+    }
+
+    button {
+      appearance: none; border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 8px;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.16); }
+    button.active { background: #eab308; color: #0f172a; border-color: #fde047; }
+    button.ao-btn.active { background: #38bdf8; color: #082f49; border-color: #7dd3fc; }
+
+    .hud-bottom {
+      position: fixed; bottom: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none; z-index: 10;
+    }
+    .cam-bar, .dl-bar { display: flex; flex-wrap: wrap; gap: 5px; padding: 5px; }
+    a.dl {
+      text-decoration: none; border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(14, 116, 144, 0.28); color: #bae6fd;
+      font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px;
+    }
+    a.dl:hover { background: rgba(14, 116, 144, 0.5); }
+
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px;
+      align-items: center; justify-content: center;
+      background: #06101e; color: #e2e8f0; font-size: 14px; z-index: 30; transition: opacity 0.4s;
+    }
+    #loading small { color: #94a3b8; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div>Kız Kulesi 3D Sahnesi, HDRI Ortam Haritası ve Boğaz Yansımaları hazırlanıyor...</div>
+    <small>Preetham Atmosfer + Hacimsel Bulutlar · Gerçek Zamanlı Su Yansıması · Çift Yarıçaplı SSAO</small>
+  </div>
+  <div id="canvas-wrap"></div>
+
+  <div class="hud-top">
+    <div class="panel brand" style="display:flex;align-items:center;gap:12px;">
+      <div>
+        <h1>Kız Kulesi — Sculta 3D (`kiz_kulesi.glb`)</h1>
+        <p>HDRI IBL + Çift Yarıçaplı SSAO + Hacimsel Bulutlu Atmosfer + Gerçek Boğaz Su Yansıması</p>
+      </div>
+      <a href="/topkapi.html" style="text-decoration:none;border:1px solid rgba(250,204,21,0.4);background:rgba(161,98,7,0.32);color:#fef08a;font-size:12px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap;">Topkapı Sarayı →</a>
+      <a href="/zeyrek.html" style="text-decoration:none;border:1px solid rgba(248,113,113,0.4);background:rgba(153,27,27,0.32);color:#fecaca;font-size:12px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap;">Zeyrek Evi →</a>
+    </div>
+
+    <div class="top-right">
+      <div class="panel controls" id="mode-btns">
+        <button data-mode="golden" class="active">Gün Batımı (HDRI)</button>
+        <button data-mode="day">Gündüz (Boğaz Güneşi)</button>
+        <button data-mode="dusk">Akşam (Mavi Saat)</button>
+      </div>
+
+      <div class="panel render-tuner">
+        <label class="slider-group" title="Screen-Space + Cavity Ambient Occlusion Yoğunluğu">
+          <span class="lbl">AO</span>
+          <input id="ao-slider" type="range" min="0" max="2.0" step="0.05" value="1.25" />
+          <span class="val" id="ao-val">1.25</span>
+        </label>
+        <label class="slider-group" title="Fiziksel Gökyüzü HDRI Ortam Haritası (IBL) Yoğunluğu">
+          <span class="lbl">HDRI</span>
+          <input id="hdri-slider" type="range" min="0" max="2.5" step="0.05" value="1.15" />
+          <span class="val" id="hdri-val">1.15</span>
+        </label>
+        <label class="slider-group" title="Hacimsel 3D Bulut Örtüsü">
+          <span class="lbl">Bulut</span>
+          <input id="cloud-slider" type="range" min="0" max="0.85" step="0.02" value="0.46" />
+          <span class="val" id="cloud-val">0.46</span>
+        </label>
+        <label class="slider-group" title="Boğaz Dalga &amp; Yansıma Kırılması">
+          <span class="lbl">Dalga</span>
+          <input id="wave-slider" type="range" min="0.4" max="6.0" step="0.1" value="2.4" />
+          <span class="val" id="wave-val">2.4</span>
+        </label>
+        <label class="slider-group" title="Güneş şiddeti (ışık, su parıltısı, güneş diski)">
+          <span class="lbl">Güneş</span>
+          <input id="sun-slider" type="range" min="0" max="1.5" step="0.05" value="1" />
+          <span class="val" id="sun-val">1.00</span>
+        </label>
+        <button id="ao-debug-btn" class="ao-btn" title="Saf Ambient Occlusion haritasını görüntüle">AO Haritası</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="panel cam-bar">
+      <button data-cam="overview">Genel Boğaz</button>
+      <button data-cam="entrance">Tuğralı Giriş Sundurması</button>
+      <button data-cam="courtyard">Kale Avlusu &amp; Dendanlar</button>
+      <button data-cam="dome">Şerefe &amp; Barok Kubbe</button>
+    </div>
+    <div class="panel dl-bar">
+      <a class="dl" href="/kiz_kulesi.glb" download>GLB İndir</a>
+      <a class="dl" href="/kiz_kulesi.pipe" download>Sculta (.pipe)</a>
+      <a class="dl" href="/kiz_kulesi_blueprint.svg" download>Teknik Çizim (SVG)</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { Water } from 'three/addons/objects/Water.js';
+    import { Sky } from 'three/addons/objects/Sky.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    const wrap = document.getElementById('canvas-wrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.95;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xc49474, 0.0011);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.3, 4000);
+    camera.position.set(34, 18.5, 48);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 14.2, 0);
+    controls.maxPolarAngle = Math.PI * 0.493;
+    controls.minDistance = 6;
+    controls.maxDistance = 140;
+
+    // =========================================================================
+    // 1. PHYSICALLY-BASED ATMOSPHERIC SKY + VOLUMETRIC 3D CLOUDS + TWILIGHT STARS
+    // =========================================================================
+    const sky = new Sky();
+    sky.scale.setScalar(3200);
+    scene.add(sky);
+    const skyU = sky.material.uniforms;
+    skyU.mieDirectionalG.value = 0.82;
+    skyU.cloudScale.value = 0.00024;
+    skyU.cloudSpeed.value = 0.000035;
+    skyU.cloudCoverage.value = 0.46;
+    skyU.cloudDensity.value = 0.52;
+    skyU.cloudElevation.value = 0.48;
+    skyU.sunSize.value = 1.25;
+
+    // Subtle twilight starfield dome (visible during Dusk / Blue Hour)
+    const starCount = 650;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(0.12 + Math.random() * 0.88);
+      const r = 1450;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 2.2, transparent: true, opacity: 0.0, fog: false });
+    const starDome = new THREE.Points(starGeo, starMat);
+    scene.add(starDome);
+
+    // =========================================================================
+    // 2. PROCEDURAL 32-BIT HDRI ENVIRONMENT MAP (PMREMGenerator -> scene.environment)
+    // =========================================================================
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileCubemapShader();
+
+    const envScene = new THREE.Scene();
+    const envSky = new Sky();
+    envSky.scale.setScalar(800);
+    envSky.material.uniforms.showSunDisc.value = 0; // Prevent specular fireflies in PMREM convolution
+    envScene.add(envSky);
+
+    // Lower hemisphere sea-bounce shell for realistic Bosphorus turquoise-navy upward bounce light in HDRI
+    const seaBounceGeo = new THREE.SphereGeometry(380, 32, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5);
+    const seaBounceMat = new THREE.MeshBasicMaterial({ color: 0x0b2e42, side: THREE.BackSide });
+    envScene.add(new THREE.Mesh(seaBounceGeo, seaBounceMat));
+
+    // Warm horizon bounce cards simulating Istanbul shore glow in the HDRI
+    const warmBounceGroup = new THREE.Group();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const card = new THREE.Mesh(
+        new THREE.PlaneGeometry(90, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffb36b, side: THREE.DoubleSide })
+      );
+      card.position.set(Math.cos(a) * 320, 4, Math.sin(a) * 320);
+      card.lookAt(0, 4, 0);
+      warmBounceGroup.add(card);
+    }
+    envScene.add(warmBounceGroup);
+
+    let currentEnvRT = null;
+    function rebuildHDRIEnvironment(sunVec, skyConfig, seaBounceHex, showWarmShoreBounce) {
+      const eu = envSky.material.uniforms;
+      eu.rayleigh.value = skyConfig.rayleigh;
+      eu.mieCoefficient.value = skyConfig.mieCoefficient;
+      eu.mieDirectionalG.value = skyConfig.mieDirectionalG;
+      eu.absorptionScale.value = skyConfig.absorptionScale;
+      eu.cloudCoverage.value = skyU.cloudCoverage.value;
+      eu.cloudDensity.value = skyConfig.cloudDensity;
+      eu.sunPosition.value.copy(sunVec);
+      seaBounceMat.color.setHex(seaBounceHex);
+      warmBounceGroup.visible = showWarmShoreBounce;
+
+      const nextRT = pmremGenerator.fromScene(envScene, 0.025, 0.5, 1000);
+      if (currentEnvRT) currentEnvRT.dispose();
+      currentEnvRT = nextRT;
+      scene.environment = currentEnvRT.texture;
+    }
+
+    // =========================================================================
+    // 3. SEAMLESS MULTI-OCTAVE OCEAN WAVE NORMAL MAP + PLANAR REFLECTION WATER
+    // =========================================================================
+    function createSeamlessOceanNormalMap(size = 512) {
+      const data = new Uint8Array(size * size * 4);
+      // 18 multi-directional periodic wave components (exact integer frequencies -> 100% tileable!)
+      const waves = [
+        [ 1,  1, 1.00, 0.4], [ 2, -1, 0.72, 1.7], [-1,  3, 0.55, 2.9], [ 3,  2, 0.48, 0.8],
+        [ 4, -3, 0.36, 4.1], [-5,  2, 0.30, 1.2], [ 6,  5, 0.24, 5.0], [-4, -7, 0.20, 2.3],
+        [ 9, -4, 0.16, 3.6], [-8,  9, 0.14, 0.5], [12,  7, 0.11, 4.8], [-11,-13, 0.09, 1.9],
+        [16, -9, 0.07, 2.7], [-15, 17, 0.06, 5.4], [21, 14, 0.045, 1.1], [-23,-19, 0.038, 3.3],
+        [29,-22, 0.028, 4.4], [-31, 27, 0.024, 0.9]
+      ];
+      const TWO_PI = Math.PI * 2;
+      const strength = 0.065;
+
+      for (let y = 0; y < size; y++) {
+        const v = (y / size) * TWO_PI;
+        for (let x = 0; x < size; x++) {
+          const u = (x / size) * TWO_PI;
+          let dHx = 0.0;
+          let dHy = 0.0;
+          for (let k = 0; k < waves.length; k++) {
+            const [fx, fy, amp, ph] = waves[k];
+            const arg = fx * u + fy * v + ph;
+            const c = Math.cos(arg) * amp;
+            dHx += c * fx;
+            dHy += c * fy;
+          }
+          let nx = -dHx * strength;
+          let ny = -dHy * strength;
+          let nz = 1.0;
+          const invLen = 1.0 / Math.hypot(nx, ny, nz);
+          nx *= invLen; ny *= invLen; nz *= invLen;
+
+          const idx = (y * size + x) * 4;
+          data[idx]     = Math.max(0, Math.min(255, Math.round((nx * 0.5 + 0.5) * 255)));
+          data[idx + 1] = Math.max(0, Math.min(255, Math.round((ny * 0.5 + 0.5) * 255)));
+          data[idx + 2] = Math.max(0, Math.min(255, Math.round((nz * 0.5 + 0.5) * 255)));
+          data[idx + 3] = 255;
+        }
+      }
+      const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const waterNormals = createSeamlessOceanNormalMap(256);
+    const waterGeo = new THREE.PlaneGeometry(3200, 3200);
+    const water = new Water(waterGeo, {
+      textureWidth: 512,
+      textureHeight: 512,
+      waterNormals,
+      sunDirection: new THREE.Vector3(),
+      sunColor: 0xffd199,
+      waterColor: 0x062b3d,
+      distortionScale: 2.4,
+      fog: true
+    });
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 0.0;
+    water.material.uniforms.size.value = 3.8;
+    water.receiveShadow = true;
+    scene.add(water);
+
+    // Animated Lacy Shoreline Wave Foam & Shallow Reef Caustics Ring hugging the island riprap
+    const foamGeo = new THREE.PlaneGeometry(52, 48, 1, 1);
+    foamGeo.rotateX(-Math.PI / 2);
+    const foamMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uFoamColor: { value: new THREE.Color(0xdbeafe) },
+        uShoalColor: { value: new THREE.Color(0x136f82) },
+        uIntensity: { value: 0.85 }
+      },
+      vertexShader: `
+        varying vec2 vWorldXZ;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldXZ = wp.xz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uFoamColor;
+        uniform vec3 uShoalColor;
+        uniform float uIntensity;
+        varying vec2 vWorldXZ;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1,0)), u.x),
+                     mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), u.x), u.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = p * 2.07 + vec2(1.7, 9.2);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          // Elliptical signed distance matching the asymmetric island riprap boundary
+          vec2 q = (vWorldXZ - vec2(0.4, -1.2)) / vec2(16.2, 13.8);
+          float r = length(q);
+          float n = fbm(vWorldXZ * 0.65 + vec2(uTime * 0.18, -uTime * 0.14));
+          float n2 = fbm(vWorldXZ * 1.45 - vec2(uTime * 0.25, uTime * 0.21));
+
+          // Subtle turquoise shallow reef tint close to boulders
+          float shoalMask = smoothstep(1.38, 0.96, r) * smoothstep(0.75, 0.95, r);
+
+          // Pulsing concentric wave crests breaking into lacy sea foam at r ~ 0.95..1.16
+          float wavePhase = sin((r - 0.96) * 26.0 - uTime * 2.1 + n * 3.5);
+          float shoreBand = smoothstep(1.22, 0.98, r) * smoothstep(0.84, 0.96, r);
+          float lace = smoothstep(0.42, 0.78, 0.55 * n + 0.45 * n2 + 0.28 * wavePhase);
+          float foamAlpha = shoreBand * lace * 0.68;
+
+          vec3 col = mix(uShoalColor, uFoamColor, clamp(foamAlpha * 1.6, 0.0, 1.0));
+          float alpha = clamp((shoalMask * 0.26 + foamAlpha) * uIntensity, 0.0, 0.82);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    const foamRing = new THREE.Mesh(foamGeo, foamMat);
+    foamRing.position.y = 0.035;
+    scene.add(foamRing);
+
+    // =========================================================================
+    // 4. DISTANT BOSPHORUS SHORE SILHOUETTE (HISTORIC PENINSULA & USKUDAR HILLS)
+    // =========================================================================
+    const horizonGroup = new THREE.Group();
+    const hillSegs = 160;
+    const hillRadius = 460;
+    const hillShapePts = [];
+    const hillGeo = new THREE.CylinderGeometry(hillRadius, hillRadius, 18, hillSegs, 1, true);
+    const hPos = hillGeo.attributes.position;
+    for (let i = 0; i < hPos.count; i++) {
+      const y = hPos.getY(i);
+      if (y > 0) {
+        const x = hPos.getX(i), z = hPos.getZ(i);
+        const ang = Math.atan2(z, x);
+        // Leave open Marmara strait gap on South-West, build rolling Bosphorus hills + subtle Historic Peninsula domes
+        const gap = smoothstepJS(0.25, 0.85, Math.abs(Math.sin(ang * 0.5 + 0.4)));
+        const h = gap * (5.5 + 3.5 * Math.sin(ang * 3.0) + 2.2 * Math.cos(ang * 7.0) + 1.1 * Math.sin(ang * 15.0));
+        hPos.setY(i, Math.max(0.2, h));
+      } else {
+        hPos.setY(i, -1.0);
+      }
+    }
+    hillGeo.computeVertexNormals();
+    const hillMat = new THREE.MeshStandardMaterial({
+      color: 0x1b2b3f, roughness: 0.95, metalness: 0.0, side: THREE.BackSide
+    });
+    horizonGroup.add(new THREE.Mesh(hillGeo, hillMat));
+
+    function smoothstepJS(e0, e1, x) {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // Distant warm Istanbul shoreline lights (visible in Golden Hour & Dusk)
+    const shoreLightsGroup = new THREE.Group();
+    const dotGeo = new THREE.SphereGeometry(0.55, 6, 6);
+    for (let i = 0; i < 320; i++) {
+      const ang = (i / 320) * Math.PI * 2;
+      const gap = smoothstepJS(0.28, 0.80, Math.abs(Math.sin(ang * 0.5 + 0.4)));
+      if (gap < 0.25) continue;
+      const dist = 445 + Math.sin(i * 4.3) * 10;
+      const m = new THREE.MeshBasicMaterial({
+        color: i % 6 === 0 ? 0xffa94d : (i % 9 === 0 ? 0x93c5fd : 0xffe3a3),
+        fog: false
+      });
+      const dot = new THREE.Mesh(dotGeo, m);
+      dot.position.set(
+        Math.cos(ang) * dist,
+        0.5 + Math.abs(Math.sin(i * 11.7)) * 5.2 * gap,
+        Math.sin(ang) * dist
+      );
+      shoreLightsGroup.add(dot);
+    }
+    scene.add(horizonGroup, shoreLightsGroup);
+
+    // =========================================================================
+    // 5. DIRECT SUNLIGHT, ARCHITECTURAL FLOODLIGHTS & PROCEDURAL MICRO-BUMP/CAVITY AO
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0x9ec5ff, 0x1e293b, 0.35);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffcf96, 2.6);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 220;
+    sunLight.shadow.camera.left = -32;
+    sunLight.shadow.camera.right = 32;
+    sunLight.shadow.camera.top = 44;
+    sunLight.shadow.camera.bottom = -14;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.02;
+    scene.add(sunLight);
+
+    const floodGroup = new THREE.Group();
+    const towerFloodFront = new THREE.PointLight(0xffb454, 38, 26, 1.5);
+    towerFloodFront.position.set(-2.2, 6.8, 7.2);
+    const towerFloodSide = new THREE.PointLight(0xffb454, 30, 24, 1.5);
+    towerFloodSide.position.set(-8.0, 7.2, -1.0);
+    const courtyardFlood = new THREE.PointLight(0xffaa44, 24, 20, 1.5);
+    courtyardFlood.position.set(3.5, 4.5, -4.5);
+    const porchLight = new THREE.PointLight(0xffcf77, 16, 14, 1.6);
+    porchLight.position.set(0.6, 3.4, 9.2);
+    const domeUplight = new THREE.PointLight(0x7dd3fc, 18, 16, 1.5);
+    domeUplight.position.set(-2.2, 21.5, 4.5);
+    const flagUplight = new THREE.PointLight(0xfff1d6, 24, 20, 1.4);
+    flagUplight.position.set(0.5, 31.5, 4.5);
+    const beaconGlow = new THREE.PointLight(0xff2a1f, 14, 14, 1.6);
+    beaconGlow.position.set(12.4, 7.2, 4.6);
+    floodGroup.add(towerFloodFront, towerFloodSide, courtyardFlood, porchLight, domeUplight, flagUplight, beaconGlow);
+    scene.add(floodGroup);
+
+    function makeStoneBumpTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(256, 256);
+      for (let y = 0; y < 256; y++) {
+        for (let x = 0; x < 256; x++) {
+          const i = (y * 256 + x) * 4;
+          const mortar = (y % 32 < 2 || ((x + (Math.floor(y / 32) % 2) * 32) % 64 < 2)) ? -22 : 0;
+          const grain = (Math.sin(x * 0.37) * Math.cos(y * 0.41) * 12) + (Math.random() * 24 - 12);
+          const v = Math.max(0, Math.min(255, Math.round(132 + mortar + grain)));
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      return tex;
+    }
+    const stoneBump = makeStoneBumpTexture();
+
+    // Load exact Sculta-generated GLB & enhance materials for HDRI IBL + Cavity AO
+    const architectureGroup = new THREE.Group();
+    scene.add(architectureGroup);
+
+    const loader = new GLTFLoader();
+    loader.load('/kiz_kulesi.glb', (gltf) => {
+      const root = gltf.scene;
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        if (obj.name === 'bosphorus_deep' || obj.name === 'bosphorus_surface' || obj.name === 'wave_foam_ring') {
+          obj.visible = false;
+          return;
+        }
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const m = obj.material;
+        if (m) {
+          const mName = (m.name || obj.name || '').toLowerCase();
+          m.envMapIntensity = 1.0;
+          if (mName.includes('stone') || mName.includes('masonry') || mName.includes('riprap') || mName.includes('tiles')) {
+            m.bumpMap = stoneBump;
+            m.bumpScale = 0.038;
+          } else if (mName.includes('lead') || mName.includes('alem') || mName.includes('tughra') || mName.includes('marble')) {
+            m.envMapIntensity = 1.45;
+          }
+          m.needsUpdate = true;
+        }
+      });
+      architectureGroup.add(root);
+      renderer.shadowMap.needsUpdate = true;
+      const ld = document.getElementById('loading');
+      ld.style.opacity = '0';
+      setTimeout(() => ld.remove(), 400);
+    });
+
+    // =========================================================================
+    // 6. DUAL-RADIUS METRIC SSAO / GTAO AMBIENT OCCLUSION + BILATERAL BLUR + BLOOM
+    // =========================================================================
+    function makeNDTarget(w, h) {
+      return new THREE.WebGLRenderTarget(w, h, {
+        type: THREE.HalfFloatType,
+        minFilter: THREE.NearestFilter,
+        magFilter: THREE.NearestFilter
+      });
+    }
+    function makeAOTarget(w, h) {
+      return new THREE.WebGLRenderTarget(w, h, {
+        type: THREE.HalfFloatType,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter
+      });
+    }
+
+    const aoScale = 0.6;
+    let aoW = Math.max(1, Math.floor(window.innerWidth * dpr * aoScale));
+    let aoH = Math.max(1, Math.floor(window.innerHeight * dpr * aoScale));
+    let normalDepthRT = makeNDTarget(aoW, aoH);
+    let aoRawRT = makeAOTarget(aoW, aoH);
+    let aoBlurRT = makeAOTarget(aoW, aoH);
+
+    // Pre-pass material writing exact View-Space Normal (xyz) + Linear View Depth (w in meters)
+    const normalDepthMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vViewNormal;
+        varying float vViewZ;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewNormal = normalize(normalMatrix * normal);
+          vViewZ = -mvPos.z;
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vViewNormal;
+        varying float vViewZ;
+        void main() {
+          gl_FragColor = vec4(normalize(vViewNormal), vViewZ);
+        }
+      `
+    });
+
+    // Fullscreen quad helper for offscreen SSAO computation & bilateral blur
+    const fsOrthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const fsTriGeo = new THREE.BufferGeometry();
+    fsTriGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
+    fsTriGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+
+    // Dual-Radius 12-tap Vogel-Disk Metric Horizon/Hemisphere SSAO Shader
+    const ssaoComputeMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tNormalDepth: { value: normalDepthRT.texture },
+        uAspect: { value: window.innerWidth / window.innerHeight },
+        uTanHalfFov: { value: Math.tan(THREE.MathUtils.degToRad(42 * 0.5)) },
+        uResolution: { value: new THREE.Vector2(aoW, aoH) }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+      `,
+      fragmentShader: `
+        uniform sampler2D tNormalDepth;
+        uniform float uAspect;
+        uniform float uTanHalfFov;
+        uniform vec2 uResolution;
+        varying vec2 vUv;
+
+        vec3 getViewPos(vec2 uv, float viewZ) {
+          vec2 ndc = uv * 2.0 - 1.0;
+          return vec3(ndc.x * uAspect * uTanHalfFov * viewZ, ndc.y * uTanHalfFov * viewZ, -viewZ);
+        }
+
+        float ign(vec2 px) {
+          return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))));
+        }
+
+        void main() {
+          vec4 nd = texture2D(tNormalDepth, vUv);
+          float viewZ = nd.w;
+          if (viewZ <= 0.05 || viewZ > 450.0) {
+            gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+            return;
+          }
+
+          vec3 N = normalize(nd.xyz);
+          vec3 P = getViewPos(vUv, viewZ);
+          float rot = ign(gl_FragCoord.xy) * 6.2831853;
+          float occ = 0.0;
+
+          for (int i = 0; i < 12; i++) {
+            float fi = float(i);
+            float rNorm = sqrt((fi + 0.5) / 12.0);
+            float theta = fi * 2.39996323 + rot;
+            vec2 dir = vec2(cos(theta), sin(theta));
+
+            float worldRadius = (i < 6) ? 0.45 : 1.70;
+            float uvRadius = (worldRadius * rNorm) / max(viewZ * uTanHalfFov * 2.0, 0.4);
+            vec2 sampleUv = vUv + vec2(dir.x / uAspect, dir.y) * clamp(uvRadius, 0.0015, 0.075);
+
+            vec4 sND = texture2D(tNormalDepth, sampleUv);
+            float sZ = sND.w;
+            if (sZ > 0.05) {
+              vec3 S = getViewPos(sampleUv, sZ);
+              vec3 V = S - P;
+              float dist = length(V);
+              if (dist > 0.005) {
+                vec3 vDir = V / dist;
+                float nDotV = max(0.0, dot(N, vDir) - 0.07);
+                float rangeCheck = smoothstep(worldRadius * 1.45, worldRadius * 0.25, dist);
+                occ += nDotV * rangeCheck;
+              }
+            }
+          }
+
+          float ao = clamp(1.0 - (occ / 12.0) * 2.25, 0.08, 1.0);
+          gl_FragColor = vec4(ao, viewZ, 0.0, 1.0);
+        }
+      `
+    });
+    const ssaoComputeScene = new THREE.Scene();
+    ssaoComputeScene.add(new THREE.Mesh(fsTriGeo, ssaoComputeMat));
+
+    // Fast 3x3 Depth & Normal Preserving Bilateral Filter
+    const ssaoBlurMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tAO: { value: aoRawRT.texture },
+        tNormalDepth: { value: normalDepthRT.texture },
+        uTexel: { value: new THREE.Vector2(1 / aoW, 1 / aoH) }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+      `,
+      fragmentShader: `
+        uniform sampler2D tAO;
+        uniform sampler2D tNormalDepth;
+        uniform vec2 uTexel;
+        varying vec2 vUv;
+
+        void main() {
+          vec4 cND = texture2D(tNormalDepth, vUv);
+          float cZ = cND.w;
+          if (cZ <= 0.05 || cZ > 450.0) {
+            gl_FragColor = vec4(1.0);
+            return;
+          }
+          vec3 cN = normalize(cND.xyz);
+          float sum = 0.0;
+          float wSum = 0.0;
+
+          for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+              vec2 suv = vUv + vec2(float(x), float(y)) * uTexel * 1.45;
+              vec4 sND = texture2D(tNormalDepth, suv);
+              float sAO = texture2D(tAO, suv).r;
+
+              float wZ = exp(-abs(sND.w - cZ) * 2.2);
+              float wN = max(0.0, dot(cN, normalize(sND.xyz)));
+              wN = wN * wN * wN * wN;
+              float w = (sND.w > 0.05 ? 1.0 : 0.0) * wZ * wN + 0.0001;
+
+              sum += sAO * w;
+              wSum += w;
+            }
+          }
+          gl_FragColor = vec4(vec3(sum / max(wSum, 0.0001)), 1.0);
+        }
+      `
+    });
+    const ssaoBlurScene = new THREE.Scene();
+    ssaoBlurScene.add(new THREE.Mesh(fsTriGeo, ssaoBlurMat));
+
+    // HDR Post-Processing Composer
+    const composerRT = new THREE.WebGLRenderTarget(
+      Math.max(1, Math.floor(window.innerWidth * dpr)),
+      Math.max(1, Math.floor(window.innerHeight * dpr)),
+      { type: THREE.HalfFloatType }
+    );
+    const composer = new EffectComposer(renderer, composerRT);
+    composer.setPixelRatio(dpr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const aoCompositePass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        tAO: { value: aoBlurRT.texture },
+        tNormalDepth: { value: normalDepthRT.texture },
+        uAOStrength: { value: 1.25 },
+        uDebugAO: { value: 0.0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform sampler2D tAO;
+        uniform sampler2D tNormalDepth;
+        uniform float uAOStrength;
+        uniform float uDebugAO;
+        varying vec2 vUv;
+
+        void main() {
+          vec4 base = texture2D(tDiffuse, vUv);
+          float viewZ = texture2D(tNormalDepth, vUv).w;
+          float rawAO = texture2D(tAO, vUv).r;
+          bool isArch = (viewZ > 0.05 && viewZ < 450.0);
+          float ao = isArch ? pow(clamp(rawAO, 0.05, 1.0), uAOStrength) : 1.0;
+
+          if (uDebugAO > 0.5) {
+            vec3 dbg = isArch ? vec3(ao) : vec3(0.92, 0.95, 0.98);
+            gl_FragColor = vec4(dbg, 1.0);
+            return;
+          }
+
+          // Protect bright direct-lit/emissive highlights while deepening ambient cavities & multi-bounce warmth
+          float lum = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722));
+          float directProtect = smoothstep(0.65, 3.2, lum) * 0.45;
+          float finalAO = mix(ao, 1.0, directProtect);
+
+          // Subtle warm stone color-bleeding in occluded crevices (multi-bounce GI approximation)
+          vec3 aoTint = mix(vec3(finalAO * 0.94, finalAO * 0.91, finalAO * 0.88), vec3(1.0), finalAO);
+          gl_FragColor = vec4(base.rgb * aoTint, base.a);
+        }
+      `
+    });
+    composer.addPass(aoCompositePass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.24, // subtle physical bloom strength
+      0.55, // radius
+      1.05  // HDR threshold (only sun disc, water glints, and emissive beacons bloom!)
+    );
+    composer.addPass(bloomPass);
+
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+
+    // =========================================================================
+    // 7. TIME-OF-DAY & HDRI PRESETS (GOLDEN HOUR / DAYLIGHT / DUSK BLUE-HOUR)
+    // =========================================================================
+    const sunVec = new THREE.Vector3();
+    let currentMode = 'golden';
+
+    function applyAtmosphereMode(mode) {
+      currentMode = mode;
+      let elevationDeg, azimuthDeg, skyCfg, seaBounceHex, showWarmBounce;
+
+      if (mode === 'golden') {
+        // Dramatic Bosphorus Golden Hour: warm low sun casting shimmering sun-track across waves & volumetric clouds
+        elevationDeg = 4.2;
+        azimuthDeg = -132;
+        skyCfg = { rayleigh: 2.35, mieCoefficient: 0.011, mieDirectionalG: 0.84, absorptionScale: 1.25, cloudDensity: 0.54 };
+        skyU.showSunDisc.value = 1;
+        water.material.uniforms.waterColor.value.setHex(0x083449);
+        water.material.uniforms.sunColor.value.setHex(0xffb36b);
+        scene.fog.color.setHex(0xc98b63);
+        scene.fog.density = 0.00105;
+        hillMat.color.setHex(0x2d2a38);
+        sunLight.color.setHex(0xffae63);
+        sunLight.intensity = 3.1;
+        hemiLight.color.setHex(0xffd7a8);
+        hemiLight.groundColor.setHex(0x162938);
+        hemiLight.intensity = 0.30;
+        floodGroup.visible = true;
+        shoreLightsGroup.visible = true;
+        starMat.opacity = 0.0;
+        foamMat.uniforms.uFoamColor.value.setHex(0xffe8cc);
+        foamMat.uniforms.uShoalColor.value.setHex(0x165e6e);
+        bloomPass.strength = 0.24;
+        renderer.toneMappingExposure = 0.94;
+        seaBounceHex = 0x10394d;
+        showWarmBounce = true;
+      } else if (mode === 'day') {
+        // Crisp Sunny Bosphorus Daylight: deep turquoise-blue strait & bright cumulus clouds
+        elevationDeg = 38.0;
+        azimuthDeg = 135;
+        skyCfg = { rayleigh: 0.9, mieCoefficient: 0.0025, mieDirectionalG: 0.80, absorptionScale: 1.0, cloudDensity: 0.38 };
+        skyU.showSunDisc.value = 1;
+        water.material.uniforms.waterColor.value.setHex(0x06425c);
+        water.material.uniforms.sunColor.value.setHex(0xffe9c8);
+        scene.fog.color.setHex(0xb9d6ec);
+        scene.fog.density = 0.0003;
+        hillMat.color.setHex(0x3b5875);
+        sunLight.color.setHex(0xfffaf0);
+        sunLight.intensity = 2.2;
+        hemiLight.color.setHex(0xdbeafe);
+        hemiLight.groundColor.setHex(0x163c52);
+        hemiLight.intensity = 0.22;
+        floodGroup.visible = false;
+        shoreLightsGroup.visible = false;
+        starMat.opacity = 0.0;
+        foamMat.uniforms.uFoamColor.value.setHex(0xf8fafc);
+        foamMat.uniforms.uShoalColor.value.setHex(0x0e7490);
+        bloomPass.strength = 0.04;
+        renderer.toneMappingExposure = 0.42;
+        seaBounceHex = 0x0d4f6b;
+        showWarmBounce = false;
+      } else {
+        // Akşam (Mavi Saat / Blue Hour): Chappuis ozone indigo twilight sky, stars, illuminated Maiden's Tower & water reflections
+        elevationDeg = 0.35;
+        azimuthDeg = -142;
+        skyCfg = { rayleigh: 3.3, mieCoefficient: 0.009, mieDirectionalG: 0.82, absorptionScale: 1.95, cloudDensity: 0.38 };
+        skyU.showSunDisc.value = 0;
+        water.material.uniforms.waterColor.value.setHex(0x041929);
+        water.material.uniforms.sunColor.value.setHex(0xff9a5a);
+        scene.fog.color.setHex(0x152947);
+        scene.fog.density = 0.00115;
+        hillMat.color.setHex(0x0c1626);
+        sunLight.color.setHex(0xff9454);
+        sunLight.intensity = 0.75;
+        hemiLight.color.setHex(0x5282e0);
+        hemiLight.groundColor.setHex(0x091322);
+        hemiLight.intensity = 0.42;
+        floodGroup.visible = true;
+        shoreLightsGroup.visible = true;
+        starMat.opacity = 0.78;
+        foamMat.uniforms.uFoamColor.value.setHex(0x93c5fd);
+        foamMat.uniforms.uShoalColor.value.setHex(0x0a3a4f);
+        bloomPass.strength = 0.32;
+        renderer.toneMappingExposure = 1.08;
+        seaBounceHex = 0x061a2b;
+        showWarmBounce = true;
+      }
+
+      const phi = THREE.MathUtils.degToRad(90 - elevationDeg);
+      const theta = THREE.MathUtils.degToRad(azimuthDeg);
+      sunVec.setFromSphericalCoords(1, phi, theta);
+
+      skyU.rayleigh.value = skyCfg.rayleigh;
+      skyU.mieCoefficient.value = skyCfg.mieCoefficient;
+      skyU.mieDirectionalG.value = skyCfg.mieDirectionalG;
+      skyU.absorptionScale.value = skyCfg.absorptionScale;
+      skyU.cloudDensity.value = skyCfg.cloudDensity;
+      skyU.sunPosition.value.copy(sunVec);
+
+      water.material.uniforms.sunDirection.value.copy(sunVec).normalize();
+      sunLight.position.copy(sunVec).multiplyScalar(85);
+      if (sunLight.position.y < 8) sunLight.position.y = 8;
+
+      // Bake fresh physically-based HDRI Environment Map for this sky & cloud configuration
+      rebuildHDRIEnvironment(sunVec, skyCfg, seaBounceHex, showWarmBounce);
+      scene.environmentIntensity = parseFloat(document.getElementById('hdri-slider').value);
+    }
+
+    // Sun strength multiplier (light, water glitter, sun disc)
+    let sunMul = 1;
+    let sunBase = null;
+    function applySunStrength() {
+      if (!sunBase) return;
+      sunLight.intensity = sunBase.light * sunMul;
+      const c = water.material.uniforms.sunColor.value;
+      c.copy(sunBase.water).multiplyScalar(Math.min(sunMul, 1.0));
+      skyU.sunSize.value = sunBase.size * Math.max(0.05, sunMul);
+    }
+    function captureSunBase() {
+      sunBase = { light: sunLight.intensity, water: water.material.uniforms.sunColor.value.clone(), size: 1.25 };
+      applySunStrength();
+    }
+    applyAtmosphereMode('golden');
+    captureSunBase();
+
+    // =========================================================================
+    // 8. UI CONTROLS (MODE SWITCHER, AO, HDRI, CLOUDS, WAVES & CAMERA PRESETS)
+    // =========================================================================
+    document.querySelectorAll('#mode-btns button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mode-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyAtmosphereMode(btn.dataset.mode);
+        captureSunBase();
+      });
+    });
+
+    const aoSlider = document.getElementById('ao-slider');
+    const hdriSlider = document.getElementById('hdri-slider');
+    const cloudSlider = document.getElementById('cloud-slider');
+    const waveSlider = document.getElementById('wave-slider');
+    document.getElementById('sun-slider').addEventListener('input', (e) => {
+      sunMul = parseFloat(e.target.value);
+      document.getElementById('sun-val').textContent = sunMul.toFixed(2);
+      applySunStrength();
+    });
+    const aoDebugBtn = document.getElementById('ao-debug-btn');
+
+    aoSlider.addEventListener('input', () => {
+      const v = parseFloat(aoSlider.value);
+      aoCompositePass.uniforms.uAOStrength.value = v;
+      document.getElementById('ao-val').textContent = v.toFixed(2);
+    });
+
+    hdriSlider.addEventListener('input', () => {
+      const v = parseFloat(hdriSlider.value);
+      scene.environmentIntensity = v;
+      document.getElementById('hdri-val').textContent = v.toFixed(2);
+    });
+
+    cloudSlider.addEventListener('input', () => {
+      const v = parseFloat(cloudSlider.value);
+      skyU.cloudCoverage.value = v;
+      document.getElementById('cloud-val').textContent = v.toFixed(2);
+      applyAtmosphereMode(currentMode); captureSunBase(); // Refresh HDRI IBL to match new cloud cover
+    });
+
+    waveSlider.addEventListener('input', () => {
+      const v = parseFloat(waveSlider.value);
+      water.material.uniforms.distortionScale.value = v;
+      document.getElementById('wave-val').textContent = v.toFixed(1);
+    });
+
+    let debugAO = false;
+    aoDebugBtn.addEventListener('click', () => {
+      debugAO = !debugAO;
+      aoDebugBtn.classList.toggle('active', debugAO);
+      aoCompositePass.uniforms.uDebugAO.value = debugAO ? 1.0 : 0.0;
+    });
+
+    const camPresets = {
+      overview:  { pos: [34, 18.5, 48], target: [0, 14.2, 0] },
+      entrance:  { pos: [2.5, 5.2, 22], target: [0.4, 5.0, 5.0] },
+      courtyard: { pos: [18, 15, -22],  target: [1.0, 7.5, -3.5] },
+      dome:      { pos: [14, 28, 20],   target: [-1.5, 27.5, -0.8] }
+    };
+    let camAnim = null;
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        if (!p) return;
+        camAnim = {
+          p0: camera.position.clone(),
+          t0: controls.target.clone(),
+          p1: new THREE.Vector3(...p.pos),
+          t1: new THREE.Vector3(...p.target),
+          u: 0
+        };
+      });
+    });
+
+    // =========================================================================
+    // 9. RENDER LOOP (NORMAL/DEPTH -> DUAL-RADIUS SSAO -> HDR PLANAR WATER + COMPOSER)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function renderSSAO() {
+      // Render ONLY solid architecture into normalDepthRT (excluding water, sky, foam, particles)
+      sky.visible = false;
+      water.visible = false;
+      foamRing.visible = false;
+      starDome.visible = false;
+      horizonGroup.visible = false;
+      shoreLightsGroup.visible = false;
+
+      const prevOverride = scene.overrideMaterial;
+      scene.overrideMaterial = normalDepthMat;
+      renderer.setRenderTarget(normalDepthRT);
+      renderer.clear();
+      renderer.render(scene, camera);
+      scene.overrideMaterial = prevOverride;
+
+      sky.visible = true;
+      water.visible = true;
+      foamRing.visible = true;
+      starDome.visible = true;
+      horizonGroup.visible = true;
+      shoreLightsGroup.visible = (currentMode !== 'day');
+
+      // Compute raw 16-tap Dual-Radius Metric SSAO
+      renderer.setRenderTarget(aoRawRT);
+      renderer.render(ssaoComputeScene, fsOrthoCam);
+
+      // Bilateral edge-preserving blur
+      renderer.setRenderTarget(aoBlurRT);
+      renderer.render(ssaoBlurScene, fsOrthoCam);
+
+      renderer.setRenderTarget(null);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Advance Bosphorus wave motion, shoreline sea foam & drifting 3D volumetric clouds
+      water.material.uniforms.time.value = t * 0.72;
+      foamMat.uniforms.uTime.value = t;
+      skyU.time.value = t * 1.2;
+
+      // Subtle coastal red flasher beacon pulse
+      beaconGlow.intensity = 6 + 11 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6), 4);
+
+      if (camAnim) {
+        camAnim.u = Math.min(1, camAnim.u + 0.035);
+        const s = camAnim.u * camAnim.u * (3 - 2 * camAnim.u);
+        camera.position.lerpVectors(camAnim.p0, camAnim.p1, s);
+        controls.target.lerpVectors(camAnim.t0, camAnim.t1, s);
+        if (camAnim.u >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderSSAO();
+      composer.render();
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+
+      aoW = Math.max(1, Math.floor(w * dpr * aoScale));
+      aoH = Math.max(1, Math.floor(h * dpr * aoScale));
+      normalDepthRT.setSize(aoW, aoH);
+      aoRawRT.setSize(aoW, aoH);
+      aoBlurRT.setSize(aoW, aoH);
+      ssaoComputeMat.uniforms.uAspect.value = w / h;
+      ssaoComputeMat.uniforms.uResolution.value.set(aoW, aoH);
+      ssaoBlurMat.uniforms.uTexel.value.set(1 / aoW, 1 / aoH);
+      bloomPass.resolution.set(w, h);
+    });
+  </script>
+</body>
+</html>

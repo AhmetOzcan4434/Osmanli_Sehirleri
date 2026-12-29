@@ -1,0 +1,749 @@
+# Kiz Kulesi (Maiden's Tower) - Authentic Post-2023 Sultan Mahmud II / Historical Architecture
+# High-detail realistic 3D architectural model in Sculta-Pipe (units: meters, Z-up)
+
+units("m")
+
+# === Master Coordinates (Asymmetric Historical Layout) ===
+# Main medieval square tower sits in the SW/front-left quadrant of the stone castle enclosure
+tx = -2.20
+ty = 0.80
+qz = 1.15
+
+# Helper: regular 8-gon vertices aligned with k*45 deg (4 vertices at square corners, 4 at face centers)
+def oct_pts(cx, cy, r) = [(cx + r * cos(2 * pi * i / 8), cy + r * sin(2 * pi * i / 8)) for i in range(8)]
+
+# Helper: arched opening cutter along Y or X
+def arch_y(w, h, d) = box(w, d, h - w / 2, at=(0, 0, (h - w / 2) / 2)) | add(cyl(w / 2, d, segs=20, axis=y, at=(0, 0, h - w / 2)))
+def arch_x(w, h, d) = box(d, w, h - w / 2, at=(0, 0, (h - w / 2) / 2)) | add(cyl(w / 2, d, segs=20, axis=x, at=(0, 0, h - w / 2)))
+
+# ==============================================================================
+# 1. BOSPHORUS WATER & LAYERED RIPRAP BREAKWATER (ANROSMAN KAYALIKLARI)
+# ==============================================================================
+_sea_poly = [
+  (-24.0, -20.0), (24.0, -20.0), (27.5, -14.0), (27.5, 16.0),
+  (21.0, 22.5), (-20.0, 22.5), (-26.5, 15.0), (-26.5, -13.5)
+]
+bosphorus_deep = extrude2d(_sea_poly, -0.95, -0.06)
+  | mat("bosphorus_deep", color=(0.05, 0.24, 0.36), metallic=0.18, roughness=0.16)
+
+bosphorus_surface = extrude2d(_sea_poly, -0.08, 0.0)
+  | mat("bosphorus_water", color=(0.07, 0.34, 0.46), metallic=0.24, roughness=0.10, alpha=0.92)
+
+_shoal_poly = [
+  (-16.6, -12.6), (-11.6, -14.2), (12.6, -14.2), (18.4, -7.2),
+  (16.8, 12.6), (7.6, 17.2), (-13.8, 14.8), (-17.2, 6.2)
+]
+wave_foam_ring = extrude2d(_shoal_poly, -0.05, 0.03)
+  | mat("shoal_water", color=(0.15, 0.44, 0.53), metallic=0.14, roughness=0.20)
+
+# Asymmetric 8-sided historical island stone quay apron
+_quay_poly = [
+  (-14.2, -9.8), (-10.5, -11.4), (11.2, -11.4), (15.8, -5.6),
+  (14.2, 10.6), (6.6, 14.8), (-11.6, 12.6), (-14.6, 5.2)
+]
+island_quay = extrude2d(_quay_poly, -0.55, qz)
+  | mat("quay_limestone", color=(0.77, 0.73, 0.65), roughness=0.80)
+
+# Paved plaza stone grid panels (inlaid grey granite/pebble panels within limestone grid strips)
+_pave_panel = box(2.35, 2.35, 0.04, z0=qz - 0.01)
+  | mat("plaza_paving", color=(0.64, 0.62, 0.58), roughness=0.86)
+_pave_pts = [
+  (-11.2, -8.8, 0), (-8.5, -8.8, 0), (-5.8, -8.8, 0), (-3.1, -8.8, 0),
+  (4.2, -8.8, 0), (6.9, -8.8, 0), (9.6, -8.8, 0),
+  (10.4, -6.1, 0), (10.4, -3.4, 0), (10.4, -0.7, 0), (10.4, 2.0, 0), (10.4, 4.7, 0), (10.4, 7.4, 0),
+  (13.0, -3.4, 0), (13.0, -0.7, 0), (13.0, 2.0, 0), (12.6, 4.7, 0), (12.2, 7.4, 0),
+  (-9.6, 10.8, 0), (-6.9, 10.8, 0), (-4.2, 10.8, 0), (-1.5, 10.8, 0), (1.2, 10.8, 0), (3.9, 10.8, 0), (6.6, 10.8, 0), (9.3, 10.1, 0),
+  (-11.8, -6.1, 0), (-11.8, -3.4, 0), (-11.8, -0.7, 0), (-11.8, 2.0, 0), (-11.8, 4.7, 0), (-11.6, 7.4, 0)
+]
+inst(_pave_panel, at=_pave_pts, name="plaza_paving_grid")
+
+# Low stepped white limestone perimeter parapet & bench blocks along quay edge
+_curb_outer = extrude2d([
+  (-13.7, -9.4), (-10.3, -10.9), (10.9, -10.9), (15.2, -5.4),
+  (13.7, 10.2), (6.4, 14.2), (-11.2, 12.1), (-14.1, 5.0)
+], qz - 0.02, qz + 0.46)
+_curb_inner = extrude2d([
+  (-13.0, -8.8), (-9.9, -10.2), (10.4, -10.2), (14.4, -5.1),
+  (13.0, 9.6), (6.1, 13.5), (-10.6, 11.4), (-13.4, 4.7)
+], qz - 0.10, qz + 0.60)
+quay_parapet = _curb_outer
+  | cut(_curb_inner)
+  | cut(box(4.2, 2.5, 1.2, at=(0.6, -10.5, qz + 0.3)))
+  | cut(box(2.5, 3.4, 1.2, at=(-13.8, -1.2, qz + 0.3)))
+  | mat("parapet_limestone", color=(0.86, 0.83, 0.77), roughness=0.74)
+
+# Dense multi-tone angular riprap armor boulders (anrosman) hugging the entire island waterline
+_boulder_dark = sphere(1.15, segs=7) | scale(1.25, 0.92, 0.62)
+  | mat("basalt_riprap", color=(0.24, 0.24, 0.22), roughness=0.92)
+_boulder_mid = sphere(0.95, segs=8) | scale(1.15, 0.88, 0.58)
+  | mat("granite_riprap", color=(0.36, 0.34, 0.30), roughness=0.89)
+
+_rip_dark_pts = [
+  (-14.6, -10.3, 0.05), (-13.0, -11.1, -0.05), (-11.2, -11.8, 0.08), (-9.2, -11.9, 0.02),
+  (-7.2, -11.8, -0.04), (-5.2, -11.9, 0.06), (-3.2, -11.8, -0.02),
+  (4.4, -11.8, 0.04), (6.4, -11.9, 0.08), (8.4, -11.8, -0.04), (10.4, -11.8, 0.06),
+  (12.2, -10.6, 0.05), (13.6, -9.0, -0.02), (14.9, -7.3, 0.07), (16.1, -5.5, 0.04),
+  (16.0, -3.3, -0.04), (15.7, -1.1, 0.06), (15.4, 1.2, 0.02), (15.1, 3.5, -0.03),
+  (14.9, 5.8, 0.07), (14.6, 8.1, 0.03), (14.3, 10.4, 0.05),
+  (12.6, 11.9, -0.03), (10.6, 13.1, 0.06), (8.6, 14.3, 0.04), (6.6, 15.2, 0.08),
+  (4.2, 14.9, -0.02), (1.8, 14.6, 0.05), (-0.6, 14.3, 0.02), (-3.0, 14.0, -0.05),
+  (-5.4, 13.7, 0.06), (-7.8, 13.4, 0.03), (-10.2, 13.1, -0.02), (-12.1, 12.6, 0.07),
+  (-13.0, 10.5, 0.02), (-13.8, 8.2, -0.04), (-14.6, 5.8, 0.06), (-14.9, 3.4, 0.03),
+  (-14.7, -3.8, 0.04), (-14.5, -6.0, -0.03), (-14.4, -8.1, 0.06)
+]
+_rip_dark_rot = [(12 * sin(i), 10 * cos(2 * i), 37 * i) for i in range(41)]
+_rip_dark_scl = [(0.95 + 0.25 * cos(3 * i), 0.90 + 0.22 * sin(2 * i), 0.85 + 0.25 * cos(5 * i)) for i in range(41)]
+inst(_boulder_dark, at=_rip_dark_pts, rot=_rip_dark_rot, scale=_rip_dark_scl, name="riprap_boulders_outer")
+
+_rip_mid_pts = [
+  (-13.8, -11.4, -0.15), (-10.2, -12.6, -0.12), (-6.2, -12.7, -0.16), (5.4, -12.6, -0.12),
+  (9.4, -12.6, -0.14), (13.1, -10.2, -0.10), (15.6, -8.2, -0.15), (16.8, -4.4, -0.14),
+  (16.3, 0.2, -0.12), (15.8, 4.8, -0.16), (15.3, 9.3, -0.12), (11.8, 13.0, -0.14),
+  (7.6, 15.6, -0.15), (3.0, 15.3, -0.14), (-2.0, 14.8, -0.12), (-6.8, 14.2, -0.16),
+  (-11.4, 13.5, -0.12), (-14.0, 9.4, -0.15), (-15.5, 4.6, -0.14), (-15.3, -5.0, -0.15),
+  (14.5, -6.2, 0.32), (11.4, -11.3, 0.28), (-11.8, -11.2, 0.28), (6.8, 14.4, 0.30)
+]
+_rip_mid_rot = [(8 * cos(i), 14 * sin(3 * i), 53 * i) for i in range(24)]
+_rip_mid_scl = [(1.0 + 0.30 * sin(4 * i), 0.95 + 0.25 * cos(3 * i), 0.85 + 0.20 * sin(2 * i)) for i in range(24)]
+inst(_boulder_mid, at=_rip_mid_pts, rot=_rip_mid_rot, scale=_rip_mid_scl, name="riprap_boulders_inner")
+
+# ==============================================================================
+# 2. TWO LANDING JETTIES / PIERS & BOSPHORUS PASSENGER MOTORBOAT
+# ==============================================================================
+front_pier = box(3.8, 5.4, 0.88, at=(0.6, -13.9, 0.24))
+  | add(box(3.4, 1.2, 0.22, at=(0.6, -11.5, 0.80)))
+  | add(box(3.4, 0.6, 0.22, at=(0.6, -11.1, 1.00)))
+  | mat("pier_stone", color=(0.73, 0.70, 0.63), roughness=0.80)
+
+west_pier = box(5.8, 2.5, 0.92, at=(-17.1, -1.2, 0.28))
+  | add(box(1.1, 2.3, 0.28, at=(-14.3, -1.2, 0.88)))
+  | mat("pier_stone", color=(0.73, 0.70, 0.63), roughness=0.80)
+
+_bollard = cyl(0.11, 0.42, segs=12, z0=0)
+  | add(cyl(0.15, 0.08, segs=12, z0=0.38))
+  | mat("cast_iron", color=(0.16, 0.17, 0.19), metallic=0.75, roughness=0.40)
+inst(_bollard, at=[
+  (-1.0, -16.2, 0.66), (2.2, -16.2, 0.66), (-1.0, -13.5, 0.66), (2.2, -13.5, 0.66),
+  (-19.6, -2.1, 0.72), (-19.6, -0.3, 0.72), (-16.2, -2.1, 0.72)
+], name="mooring_bollards")
+
+_hull_outer = loft([
+  (-0.35, [(-3.4, 0.0), (-2.0, -0.85), (1.8, -0.92), (3.6, 0.0), (1.8, 0.92), (-2.0, 0.85)]),
+  (0.62,  [(-4.1, 0.0), (-2.5, -1.35), (2.0, -1.40), (4.6, 0.0), (2.0, 1.40), (-2.5, 1.35)])
+], segs=20)
+_hull_deck_recess = loft([
+  (0.28, [(-3.6, 0.0), (-2.1, -1.05), (1.7, -1.10), (3.8, 0.0), (1.7, 1.10), (-2.1, 1.05)]),
+  (0.80, [(-3.7, 0.0), (-2.2, -1.12), (1.8, -1.16), (4.0, 0.0), (1.8, 1.16), (-2.2, 1.12)])
+], segs=20)
+
+shuttle_boat_hull = _hull_outer
+  | cut(_hull_deck_recess)
+  | rot(0, 0, -24)
+  | move(-8.6, -15.2, 0.0)
+  | mat("boat_navy_hull", color=(0.14, 0.24, 0.36), roughness=0.42)
+
+shuttle_boat_cabin = box(3.8, 1.75, 1.15, at=(-0.3, 0, 0.82))
+  | add(box(1.6, 1.45, 0.72, at=(1.1, 0, 1.55)))
+  | add(box(4.2, 1.95, 0.10, at=(-0.3, 0, 1.38)))
+  | add(cyl(0.04, 1.25, segs=8, at=(1.3, 0, 2.45)))
+  | rot(0, 0, -24)
+  | move(-8.6, -15.2, 0.0)
+  | mat("boat_white_super", color=(0.94, 0.94, 0.92), roughness=0.38)
+
+shuttle_boat_windows = box(3.4, 1.82, 0.48, at=(-0.3, 0, 0.98))
+  | add(box(1.3, 1.52, 0.38, at=(1.1, 0, 1.62)))
+  | rot(0, 0, -24)
+  | move(-8.6, -15.2, 0.0)
+  | mat("boat_cabin_glow", color=(0.98, 0.84, 0.52), emissive=(1.0, 0.78, 0.38), emissive_strength=1.2, roughness=0.15)
+
+# ==============================================================================
+# 3. ICONIC FACETED CORNER COASTAL LIGHTHOUSE & OTTOMAN CANNONS
+# ==============================================================================
+lh_x = 12.4
+lh_y = -4.6
+
+lighthouse_lower = loft([
+  (qz - 0.04, oct_pts(lh_x, lh_y, 1.40)),
+  (qz + 3.12, oct_pts(lh_x, lh_y, 1.04))
+], segs=8)
+  | cut(box(0.50, 0.50, 1.55, at=(lh_x - 0.98, lh_y, qz + 0.82)))
+  | mat("lighthouse_white", color=(0.95, 0.95, 0.94), roughness=0.50)
+
+lighthouse_red_band = loft([
+  (qz + 3.08, oct_pts(lh_x, lh_y, 1.05)),
+  (qz + 4.18, oct_pts(lh_x, lh_y, 0.92))
+], segs=8)
+  | mat("lighthouse_red", color=(0.82, 0.11, 0.12), roughness=0.48)
+
+lighthouse_upper = loft([
+  (qz + 4.14, oct_pts(lh_x, lh_y, 0.93)),
+  (qz + 5.05, oct_pts(lh_x, lh_y, 0.82)),
+  (qz + 5.20, oct_pts(lh_x, lh_y, 0.98)),
+  (qz + 5.32, oct_pts(lh_x, lh_y, 0.98))
+], segs=8)
+  | mat("lighthouse_white", color=(0.95, 0.95, 0.94), roughness=0.50)
+
+lighthouse_railing = extrude2d(oct_pts(lh_x, lh_y, 0.92), qz + 5.72, qz + 5.76, holes=[oct_pts(lh_x, lh_y, 0.86)])
+  | add(cyl(0.24, 0.30, segs=12, at=(lh_x, lh_y, qz + 5.45)))
+  | mat("wrought_iron_dark", color=(0.16, 0.18, 0.20), metallic=0.78, roughness=0.38)
+
+lighthouse_beacon = cyl(0.16, 0.28, segs=16, at=(lh_x, lh_y, qz + 5.74))
+  | add(sphere(0.16, at=(lh_x, lh_y, qz + 5.88)))
+  | mat("marine_red_beacon", color=(1.0, 0.18, 0.15), emissive=(1.0, 0.12, 0.08), emissive_strength=3.0, roughness=0.12)
+
+# Historical Ottoman cast-iron cannons on wooden naval carriages
+_cannon_barrel = cone(0.24, 0.15, 2.35)
+  | rot(0, 84, 0)
+  | move(-0.9, 0, 0.62)
+  | add(sphere(0.22, at=(-1.05, 0, 0.52)))
+  | mat("cannon_iron", color=(0.14, 0.15, 0.16), metallic=0.82, roughness=0.36)
+_cannon_carriage = box(1.45, 0.68, 0.42, at=(-0.2, 0, 0.34))
+  | add(cyl(0.22, 0.82, segs=12, axis=y, at=(0.35, 0, 0.22)))
+  | add(cyl(0.18, 0.82, segs=12, axis=y, at=(-0.65, 0, 0.18)))
+  | mat("carriage_oak", color=(0.36, 0.23, 0.14), roughness=0.78)
+
+inst(_cannon_barrel, at=[(9.6, -8.2, qz), (12.2, 3.5, qz)], rot=[(0, 0, -55), (0, 0, 12)], name="ottoman_cannon_barrels")
+inst(_cannon_carriage, at=[(9.6, -8.2, qz), (12.2, 3.5, qz)], rot=[(0, 0, -55), (0, 0, 12)], name="ottoman_cannon_carriages")
+
+# ==============================================================================
+# 4. MEDIEVAL STONE FORTRESS COURTYARD, CRENELLATIONS (DENDANLAR) & WOODEN STAIRS
+# ==============================================================================
+cw_z0 = qz - 0.05
+cw_top = qz + 5.25
+
+_castle_outer = [(-5.5, -2.5), (8.4, -2.5), (8.4, 9.5), (-5.5, 9.5)]
+_castle_inner = [(-4.35, -1.35), (7.25, -1.35), (7.25, 8.35), (-4.35, 8.35)]
+
+_niche_x = arch_x(0.85, 0.72, 0.55)
+_niche_y = arch_y(0.85, 0.72, 0.55)
+
+castle_curtain_walls = extrude2d(_castle_outer, cw_z0, cw_top, holes=[_castle_inner])
+  | cut(arch_x(1.45, 2.55, 2.0), at=(7.8, 3.6, qz - 0.02))
+  | cut(_niche_x, at=[(8.35, -0.4, qz), (8.35, 6.8, qz)])
+  | cut(_niche_y, at=[(-1.8, 9.45, qz), (1.8, 9.45, qz), (5.2, 9.45, qz)])
+  | cut(box(1.6, 0.26, 0.85), at=[(8.0, 1.4, qz + 3.1), (8.0, 5.8, qz + 3.1)])
+  | cut(box(0.26, 1.6, 0.85), at=[(0.0, 9.0, qz + 3.1), (3.8, 9.0, qz + 3.1)])
+  | mat("rubble_stone_wall", color=(0.74, 0.69, 0.60), roughness=0.86)
+
+# Stone coping belt along top of castle curtain walls + cut-stone arch surround on East gate
+castle_stone_trim = extrude2d([(-5.56, -2.56), (8.46, -2.56), (8.46, 9.56), (-5.56, 9.56)], cw_top - 0.16, cw_top + 0.02, holes=[_castle_inner])
+  | add(arch_x(1.85, 2.78, 0.16) | cut(arch_x(1.45, 2.55, 0.40)) | move(8.42, 3.6, qz - 0.02))
+  | mat("corner_quoin_stone", color=(0.81, 0.76, 0.67), roughness=0.78)
+
+# Corner quoins on NE & SE castle wall corners + textured relief ashlar stones on East & North curtain walls
+_cw_quoin = box(0.48, 0.48, 0.40) | mat("corner_quoin_stone", color=(0.81, 0.76, 0.67), roughness=0.78)
+inst(_cw_quoin, at=[(8.22, 9.32, qz + 0.25 + i * 0.78) for i in range(6)], name="castle_quoins_ne")
+inst(_cw_quoin, at=[(8.22, -2.32, qz + 3.45 + i * 0.78) for i in range(2)], name="castle_quoins_se")
+
+_wall_stone_e = box(0.08, 0.72, 0.34) | mat("relief_ashlar_warm", color=(0.78, 0.72, 0.62), roughness=0.84)
+inst(_wall_stone_e, at=[
+  (8.40, -1.1, qz + 1.4), (8.40, 0.4, qz + 2.2), (8.40, 2.0, qz + 1.1), (8.40, 5.1, qz + 1.6),
+  (8.40, 7.6, qz + 2.4),  (8.40, -0.6, qz + 3.8), (8.40, 2.4, qz + 4.2), (8.40, 4.9, qz + 3.7),
+  (8.40, 7.1, qz + 4.3),  (8.40, 8.4, qz + 1.8)
+], name="castle_relief_stones_e")
+
+_wall_stone_n = box(0.72, 0.08, 0.34) | mat("relief_ashlar_warm", color=(0.70, 0.64, 0.55), roughness=0.87)
+inst(_wall_stone_n, at=[
+  (-3.2, 9.50, qz + 1.5), (-0.8, 9.50, qz + 2.3), (1.4, 9.50, qz + 1.7), (3.4, 9.50, qz + 2.1),
+  (6.4, 9.50, qz + 1.4),  (-2.2, 9.50, qz + 4.0), (1.9, 9.50, qz + 4.1), (5.8, 9.50, qz + 3.9)
+], name="castle_relief_stones_n")
+
+courtyard_floor = box(11.8, 9.9, 0.24, at=(1.45, 3.5, qz + 0.08))
+  | mat("courtyard_marble", color=(0.84, 0.83, 0.80), roughness=0.72)
+
+# Crenellations / Merlons (Dendanlar) with pitched red terracotta tile caps
+_merlon_stone = box(1.02, 1.16, 0.92, z0=0)
+  | mat("rubble_stone_wall", color=(0.75, 0.70, 0.61), roughness=0.85)
+_merlon_cap = loft([
+  (0.90, [(-0.56, -0.63), (0.56, -0.63), (0.56, 0.63), (-0.56, 0.63)]),
+  (1.32, [(-0.08, -0.35), (0.08, -0.35), (0.08, 0.35), (-0.08, 0.35)])
+], segs=12)
+  | mat("terracotta_tiles", color=(0.74, 0.31, 0.19), roughness=0.72)
+
+_m_east = [(7.82, -1.6 + i * 1.76, cw_top - 0.01) for i in range(7)]
+_m_west = [(-4.92, 4.7 + i * 1.85, cw_top - 0.01) for i in range(3)]
+inst(_merlon_stone, at=_m_east, name="merlons_east_stone")
+inst(_merlon_cap,   at=_m_east, name="merlons_east_cap")
+inst(_merlon_stone, at=_m_west, name="merlons_west_stone")
+inst(_merlon_cap,   at=_m_west, name="merlons_west_cap")
+
+_merlon_stone_ew = _merlon_stone | rot(0, 0, 90)
+_merlon_cap_ew   = _merlon_cap   | rot(0, 0, 90)
+_m_north = [(-3.4 + i * 1.78, 8.92, cw_top - 0.01) for i in range(7)]
+_m_south = [(2.1 + i * 1.75, -1.92, cw_top - 0.01) for i in range(4)]
+inst(_merlon_stone_ew, at=_m_north, name="merlons_north_stone")
+inst(_merlon_cap_ew,   at=_m_north, name="merlons_north_cap")
+inst(_merlon_stone_ew, at=_m_south, name="merlons_south_stone")
+inst(_merlon_cap_ew,   at=_m_south, name="merlons_south_cap")
+
+# Interior Wooden Rampart Walkways (Ahsap Segirdim Terasi) & Visitor Staircase
+_walk_z = qz + 3.85
+courtyard_walkway = box(1.35, 9.5, 0.16, at=(6.55, 3.55, _walk_z))
+  | add(box(9.8, 1.35, 0.16, at=(2.30, 7.65, _walk_z)))
+  | add(box(5.4, 1.45, 0.16, at=(3.90, 0.85, _walk_z)))
+  | mat("warm_timber_deck", color=(0.74, 0.56, 0.36), roughness=0.70)
+
+_tread = box(1.25, 0.34, 0.10) | mat("warm_timber_deck", color=(0.74, 0.56, 0.36), roughness=0.70)
+inst(_tread, at=[(3.85, 5.80 - i * 0.33, qz + 0.35 + i * 0.25) for i in range(14)], name="courtyard_wooden_stairs")
+
+courtyard_railings = box(0.06, 8.2, 0.06, at=(5.90, 4.2, _walk_z + 1.02))
+  | add(box(8.5, 0.06, 0.06, at=(1.65, 7.00, _walk_z + 1.02)))
+  | add(box(4.6, 0.06, 0.06, at=(3.55, 1.52, _walk_z + 1.02)))
+  | add(tube([(3.25, 5.85, qz + 1.30), (3.25, 1.52, _walk_z + 1.02)], r=0.035))
+  | add(tube([(4.45, 5.85, qz + 1.30), (4.45, 1.52, _walk_z + 1.02)], r=0.035))
+  | mat("white_railing", color=(0.93, 0.93, 0.91), metallic=0.35, roughness=0.35)
+
+# ==============================================================================
+# 5. L-SHAPED 1-STORY ENTRANCE PAVILION & SULTAN MAHMUD II MARBLE TUGHRA PORCH
+# ==============================================================================
+pav_z0 = qz - 0.04
+pav_h = 3.35
+pav_top = qz + pav_h
+
+_pav_l_poly = [
+  (-9.1, -6.9), (8.5, -6.9), (8.5, -2.4), (-5.4, -2.4),
+  (-5.4, 4.6), (-9.1, 4.6)
+]
+pavilion_plinth = extrude2d(_pav_l_poly, pav_z0, qz + 0.52)
+  | mat("cut_ashlar_stone", color=(0.79, 0.75, 0.67), roughness=0.78)
+
+_rect_win_y = box(0.96, 1.2, 1.62)
+_rect_win_x = box(1.2, 0.96, 1.62)
+
+pavilion_walls = extrude2d(_pav_l_poly, qz + 0.48, pav_top)
+  | cut(box(1.55, 1.4, 2.55, at=(0.60, -6.85, qz + 1.35)))
+  | cut(_rect_win_y, at=[
+      (-6.8, -6.85, qz + 1.88), (-4.7, -6.85, qz + 1.88), (-2.6, -6.85, qz + 1.88),
+      (3.2, -6.85, qz + 1.88),  (5.3, -6.85, qz + 1.88),  (7.1, -6.85, qz + 1.88)
+    ])
+  | cut(_rect_win_y, at=[(-8.0, 4.55, qz + 1.88), (-6.4, 4.55, qz + 1.88)])
+  | cut(_rect_win_x, at=[(-9.05, -4.4, qz + 1.88), (-9.05, -1.2, qz + 1.88), (-9.05, 1.8, qz + 1.88)])
+  | mat("lime_plaster_white", color=(0.94, 0.92, 0.88), roughness=0.68)
+
+pavilion_glass = extrude2d([
+  (-8.65, -6.45), (8.05, -6.45), (8.05, -2.75), (-5.75, -2.75),
+  (-5.75, 4.15), (-8.65, 4.15)
+], qz + 0.60, pav_top - 0.35)
+  | mat("pavilion_warm_glow", color=(0.99, 0.84, 0.50), emissive=(1.0, 0.76, 0.34), emissive_strength=1.5, roughness=0.16)
+
+_frame_y = box(1.14, 0.14, 1.78)
+  | cut(box(0.88, 0.30, 1.54))
+  | add(box(0.05, 0.16, 1.62))
+  | add(box(0.96, 0.16, 0.05, at=(0, 0, 0.25)))
+  | mat("ottoman_shutter_red", color=(0.66, 0.27, 0.19), roughness=0.65)
+inst(_frame_y, at=[
+  (-6.8, -6.92, qz + 1.88), (-4.7, -6.92, qz + 1.88), (-2.6, -6.92, qz + 1.88),
+  (3.2, -6.92, qz + 1.88),  (5.3, -6.92, qz + 1.88),  (7.1, -6.92, qz + 1.88),
+  (-8.0, 4.62, qz + 1.88),  (-6.4, 4.62, qz + 1.88)
+], name="pavilion_window_frames_ns")
+
+_frame_x = _frame_y | rot(0, 0, 90)
+inst(_frame_x, at=[
+  (-9.12, -4.4, qz + 1.88), (-9.12, -1.2, qz + 1.88), (-9.12, 1.8, qz + 1.88)
+], name="pavilion_window_frames_w")
+
+pavilion_eaves = extrude2d([
+  (-9.42, -7.22), (8.82, -7.22), (8.82, -2.18), (-5.28, -2.18),
+  (-5.28, 4.92), (-9.42, 4.92)
+], pav_top - 0.06, pav_top + 0.18)
+  | mat("white_wood_cornice", color=(0.95, 0.94, 0.91), roughness=0.58)
+
+# L-Shaped Hipped Terracotta Tile Roof + Half-Round Terracotta Ridge Tiles (Mahya Kiremitleri)
+_front_hip_roof = loft([
+  (pav_top + 0.15, [(-9.48, -7.28), (8.88, -7.28), (8.88, -2.15), (-9.48, -2.15)]),
+  (pav_top + 1.52, [(-7.35, -4.85), (6.85, -4.85), (6.85, -4.55), (-7.35, -4.55)])
+], segs=12)
+_west_hip_roof = loft([
+  (pav_top + 0.15, [(-9.48, -6.90), (-5.22, -6.90), (-5.22, 4.95), (-9.48, 4.95)]),
+  (pav_top + 1.48, [(-7.50, -4.70), (-7.20, -4.70), (-7.20, 3.35), (-7.50, 3.35)])
+], segs=12)
+pavilion_terracotta_roof = _front_hip_roof
+  | add(_west_hip_roof)
+  | mat("terracotta_tiles", color=(0.74, 0.31, 0.19), roughness=0.72)
+
+px = 0.60
+# Cleanly integrated entrance porch gable roof & white classical raking cornice
+porch_gable_pediment = loft([
+  (pav_top - 0.02, [(px - 1.56, -8.72), (px + 1.56, -8.72), (px + 1.56, -6.20), (px - 1.56, -6.20)]),
+  (pav_top + 0.84, [(px - 0.06, -8.72), (px + 0.06, -8.72), (px + 0.06, -5.85), (px - 0.06, -5.85)])
+], segs=12)
+  | mat("white_wood_cornice", color=(0.95, 0.94, 0.91), roughness=0.55)
+
+porch_gable_tiles = loft([
+  (pav_top + 0.10, [(px - 1.66, -8.78), (px + 1.66, -8.78), (px + 1.66, -6.10), (px - 1.66, -6.10)]),
+  (pav_top + 0.96, [(px - 0.08, -8.78), (px + 0.08, -8.78), (px + 0.08, -5.75), (px - 0.08, -5.75)])
+], segs=12)
+  | mat("terracotta_tiles", color=(0.74, 0.31, 0.19), roughness=0.72)
+
+# Terracotta roof ridge caps (mahya)
+roof_ridge_main = tube([(6.88, -4.70, pav_top + 1.53), (-7.35, -4.70, pav_top + 1.53), (-7.35, 3.38, pav_top + 1.50)], r=0.09)
+  | mat("terracotta_ridge", color=(0.68, 0.26, 0.16), roughness=0.70)
+
+roof_ridge_porch = tube([(px, -8.76, pav_top + 0.97), (px, -5.76, pav_top + 0.97)], r=0.08)
+  | mat("terracotta_ridge", color=(0.68, 0.26, 0.16), roughness=0.70)
+
+porch_steps = box(3.30, 2.05, 0.18, at=(px, -7.85, qz + 0.07))
+  | add(box(3.00, 1.80, 0.18, at=(px, -7.75, qz + 0.23)))
+  | mat("marmara_marble", color=(0.93, 0.93, 0.92), roughness=0.38)
+
+_ionic_col = box(0.46, 0.46, 0.72, z0=0)
+  | add(box(0.52, 0.52, 0.10, z0=0.70))
+  | add(cone(0.18, 0.15, 2.05) | align_z0(0.78))
+  | add(box(0.46, 0.32, 0.18, at=(0, 0, 2.90)))
+  | add(cyl(0.11, 0.34, segs=16, axis=y, at=(-0.20, 0, 2.88)))
+  | add(cyl(0.11, 0.34, segs=16, axis=y, at=( 0.20, 0, 2.88)))
+  | mat("marmara_marble", color=(0.94, 0.94, 0.93), roughness=0.35)
+inst(_ionic_col, at=[(px - 1.15, -8.38, qz + 0.30), (px + 1.15, -8.38, qz + 0.30)], name="porch_ionic_columns")
+
+marble_portal = box(2.15, 0.24, 2.78, at=(px, -6.95, qz + 1.50))
+  | cut(box(1.52, 0.50, 2.48, at=(px, -6.95, qz + 1.35)))
+  | add(loft([
+      (qz + 2.86, [(px - 1.20, -7.12), (px + 1.20, -7.12), (px + 1.20, -6.85), (px - 1.20, -6.85)]),
+      (qz + 3.48, [(px - 0.06, -7.12), (px + 0.06, -7.12), (px + 0.06, -6.85), (px - 0.06, -6.85)])
+    ], segs=12))
+  | mat("marmara_marble", color=(0.94, 0.94, 0.93), roughness=0.35)
+
+sultan_mahmud_tughra = cyl(0.24, 0.10, segs=20, axis=y, at=(px, -7.13, qz + 3.10))
+  | scale(1.25, 1.0, 0.90)
+  | mat("gilded_tughra", color=(0.88, 0.72, 0.24), metallic=0.90, roughness=0.22)
+
+# ==============================================================================
+# 6. MAIN MEDIEVAL SQUARE STONE TOWER & EXACT V-TRIANGLE OCTAGONAL CORBEL
+# ==============================================================================
+# Stone shaft rises all the way to z = 16.08 so the 4 stone corners reach the balcony cornice,
+# while the inverted octagonal white pyramid emerges on all 4 flat faces as crisp inverted V-triangles!
+tw_z0 = qz - 0.05
+tw_z1 = 16.08
+s0 = 3.40
+s1 = 3.18
+
+_tower_raw = loft([
+  (tw_z0, [(tx - s0, ty - s0), (tx + s0, ty - s0), (tx + s0, ty + s0), (tx - s0, ty + s0)]),
+  (tw_z1, [(tx - s1, ty - s1), (tx + s1, ty - s1), (tx + s1, ty + s1), (tx - s1, ty + s1)])
+], segs=16)
+
+_top_arch_y = arch_y(0.68, 1.18, 1.30)
+_top_arch_x = arch_x(0.68, 1.18, 1.30)
+
+stone_tower_shaft = _tower_raw
+  | cut(_top_arch_y, at=[(tx, ty - 3.10, 12.60), (tx, ty + 3.10, 12.60)])
+  | cut(_top_arch_x, at=[(tx + 3.10, ty, 12.60), (tx - 3.10, ty, 12.60)])
+  | cut(box(0.28, 1.20, 1.05), at=[(tx - 0.45, ty - 3.18, 9.40), (tx + 0.55, ty + 3.18, 9.80)])
+  | cut(box(1.20, 0.28, 1.05), at=[(tx + 3.18, ty - 0.35, 9.60), (tx - 3.18, ty + 0.40, 9.20)])
+  | cut(arch_x(1.18, 2.25, 1.40), at=(tx + 3.20, ty, qz + 3.85))
+  | mat("tower_rubble_masonry", color=(0.73, 0.67, 0.57), roughness=0.88)
+
+tower_interior_core = box(5.4, 5.4, 10.5, at=(tx, ty, 9.5))
+  | mat("tower_deep_interior", color=(0.88, 0.72, 0.44), emissive=(0.95, 0.72, 0.35), emissive_strength=0.9, roughness=0.30)
+
+# Cut-stone Corner Quoins rising all the way up to z = 15.95 on all 4 corners!
+_quoin_a = box(0.62, 0.38, 0.44) | mat("corner_quoin_stone", color=(0.81, 0.76, 0.67), roughness=0.78)
+_quoin_b = box(0.38, 0.62, 0.44) | mat("corner_quoin_stone", color=(0.81, 0.76, 0.67), roughness=0.78)
+
+_q_ne_a = [(tx + (3.36 - 0.20 * i / 13) - 0.22, ty + (3.36 - 0.20 * i / 13) - 0.12, 5.8 + i * 0.76) for i in range(13)]
+_q_nw_a = [(tx - (3.36 - 0.20 * i / 13) + 0.22, ty + (3.36 - 0.20 * i / 13) - 0.12, 5.8 + i * 0.76) for i in range(13)]
+_q_se_a = [(tx + (3.36 - 0.20 * i / 13) - 0.22, ty - (3.36 - 0.20 * i / 13) + 0.12, 5.8 + i * 0.76) for i in range(13)]
+_q_sw_a = [(tx - (3.36 - 0.20 * i / 13) + 0.22, ty - (3.36 - 0.20 * i / 13) + 0.12, 5.8 + i * 0.76) for i in range(13)]
+inst(_quoin_a, at=_q_ne_a, name="quoins_ne_a")
+inst(_quoin_a, at=_q_nw_a, name="quoins_nw_a")
+inst(_quoin_a, at=_q_se_a, name="quoins_se_a")
+inst(_quoin_a, at=_q_sw_a, name="quoins_sw_a")
+
+_q_ne_b = [(tx + (3.35 - 0.20 * i / 13) - 0.12, ty + (3.35 - 0.20 * i / 13) - 0.22, 6.18 + i * 0.76) for i in range(13)]
+_q_nw_b = [(tx - (3.35 - 0.20 * i / 13) + 0.12, ty + (3.35 - 0.20 * i / 13) - 0.22, 6.18 + i * 0.76) for i in range(13)]
+_q_se_b = [(tx + (3.35 - 0.20 * i / 13) - 0.12, ty - (3.35 - 0.20 * i / 13) + 0.22, 6.18 + i * 0.76) for i in range(13)]
+_q_sw_b = [(tx - (3.35 - 0.20 * i / 13) + 0.12, ty - (3.35 - 0.20 * i / 13) + 0.22, 6.18 + i * 0.76) for i in range(13)]
+inst(_quoin_b, at=_q_ne_b, name="quoins_ne_b")
+inst(_quoin_b, at=_q_nw_b, name="quoins_nw_b")
+inst(_quoin_b, at=_q_se_b, name="quoins_se_b")
+inst(_quoin_b, at=_q_sw_b, name="quoins_sw_b")
+
+# Relief stone blocks across all 4 faces of the medieval tower shaft for authentic stone masonry texture
+_tw_stone_y = box(0.68, 0.07, 0.34) | mat("relief_ashlar_warm", color=(0.78, 0.72, 0.62), roughness=0.84)
+_tw_stone_y_dk = box(0.56, 0.07, 0.30) | mat("relief_ashlar_dark", color=(0.67, 0.61, 0.52), roughness=0.88)
+inst(_tw_stone_y, at=[
+  (tx - 1.6, ty - 3.30, 6.8), (tx + 1.2, ty - 3.28, 7.6), (tx - 0.3, ty - 3.26, 8.4),
+  (tx + 1.5, ty - 3.24, 10.6), (tx - 1.4, ty - 3.22, 11.4), (tx - 1.7, ty - 3.20, 13.4), (tx + 1.7, ty - 3.20, 13.8),
+  (tx + 1.5, ty + 3.30, 7.0), (tx - 1.3, ty + 3.27, 8.2), (tx + 1.4, ty + 3.23, 11.2), (tx - 1.6, ty + 3.20, 13.5)
+], name="tower_masonry_relief_ns_light")
+inst(_tw_stone_y_dk, at=[
+  (tx + 0.4, ty - 3.29, 7.1), (tx - 1.8, ty - 3.25, 9.0), (tx + 0.9, ty - 3.25, 9.9),
+  (tx - 0.2, ty - 3.22, 11.8), (tx + 1.8, ty - 3.21, 12.6),
+  (tx - 0.6, ty + 3.28, 7.5), (tx + 1.6, ty + 3.25, 9.1), (tx - 1.5, ty + 3.22, 11.9)
+], name="tower_masonry_relief_ns_dark")
+
+_tw_stone_x = box(0.07, 0.68, 0.34) | mat("relief_ashlar_warm", color=(0.78, 0.72, 0.62), roughness=0.84)
+inst(_tw_stone_x, at=[
+  (tx + 3.27, ty - 1.6, 8.0), (tx + 3.25, ty + 1.4, 8.8), (tx + 3.23, ty - 1.3, 11.0),
+  (tx + 3.21, ty + 1.6, 12.0), (tx + 3.19, ty - 1.7, 13.6), (tx + 3.19, ty + 1.7, 14.0),
+  (tx - 3.28, ty - 1.5, 7.4), (tx - 3.25, ty + 1.5, 10.4), (tx - 3.21, ty - 1.6, 12.8)
+], name="tower_masonry_relief_ew")
+
+# EXACT INVERTED-V WHITE OCTAGONAL CORBEL SOFFIT (ref_gov.png left & ref_gov2.png right!)
+# Inverted regular octagonal pyramid (r=2.80 at z=14.05 -> r=4.60 at z=16.10) emerges out of the 4 flat square faces
+# starting at z=14.45 (where r=3.20) in 4 sharp downward-pointing white V-triangles while stone corners frame it up to z=16.05!
+balcony_soffit_corbel = loft([
+  (14.05, oct_pts(tx, ty, 2.82)),
+  (16.08, oct_pts(tx, ty, 4.58)),
+  (16.28, oct_pts(tx, ty, 4.76)),
+  (16.46, oct_pts(tx, ty, 4.88)),
+  (16.65, oct_pts(tx, ty, 4.88))
+], segs=8)
+  | mat("white_wood_cornice", color=(0.95, 0.94, 0.91), roughness=0.50)
+
+# ==============================================================================
+# 7. OCTAGONAL WROUGHT-IRON BALCONY & SULTAN MAHMUD II WHITE WOODEN KIOSK
+# ==============================================================================
+bal_z = 16.65
+rail_r = 4.68
+rail_h = 0.98
+
+_rail_top = extrude2d(oct_pts(tx, ty, rail_r + 0.05), bal_z + rail_h - 0.06, bal_z + rail_h + 0.02, holes=[oct_pts(tx, ty, rail_r - 0.06)])
+_rail_mid = extrude2d(oct_pts(tx, ty, rail_r + 0.03), bal_z + rail_h - 0.24, bal_z + rail_h - 0.19, holes=[oct_pts(tx, ty, rail_r - 0.04)])
+_rail_bot = extrude2d(oct_pts(tx, ty, rail_r + 0.03), bal_z + 0.10, bal_z + 0.16, holes=[oct_pts(tx, ty, rail_r - 0.04)])
+balcony_iron_rails = _rail_top
+  | add(_rail_mid)
+  | add(_rail_bot)
+  | mat("wrought_iron_dark", color=(0.15, 0.17, 0.20), metallic=0.78, roughness=0.38)
+
+_corner_post = cyl(0.07, rail_h + 0.10, segs=8, z0=0)
+  | add(sphere(0.10, at=(0, 0, rail_h + 0.12)))
+  | mat("wrought_iron_dark", color=(0.15, 0.17, 0.20), metallic=0.78, roughness=0.38)
+inst(_corner_post, at=[(tx + rail_r * cos(2 * pi * i / 8), ty + rail_r * sin(2 * pi * i / 8), bal_z - 0.02) for i in range(8)], name="balcony_corner_posts")
+
+_bal_bar = cyl(0.028, rail_h, segs=6, z0=0)
+  | add(torus(0.09, 0.022) | rot(90, 0, 0) | move(0, 0, rail_h - 0.15))
+  | mat("wrought_iron_dark", color=(0.15, 0.17, 0.20), metallic=0.78, roughness=0.38)
+def oct_edge_pt(r, edge_i, t) = (tx + r * ((1 - t) * cos(2 * pi * edge_i / 8) + t * cos(2 * pi * (edge_i + 1) / 8)), ty + r * ((1 - t) * sin(2 * pi * edge_i / 8) + t * sin(2 * pi * (edge_i + 1) / 8)), bal_z)
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 0, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 22.5) for i in range(10)], name="bal_bars_0")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 1, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 67.5) for i in range(10)], name="bal_bars_1")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 2, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 112.5) for i in range(10)], name="bal_bars_2")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 3, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 157.5) for i in range(10)], name="bal_bars_3")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 4, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 202.5) for i in range(10)], name="bal_bars_4")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 5, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 247.5) for i in range(10)], name="bal_bars_5")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 6, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 292.5) for i in range(10)], name="bal_bars_6")
+inst(_bal_bar, at=[oct_edge_pt(rail_r, 7, (i + 1) / 11) for i in range(10)], rot=[(0, 0, 337.5) for i in range(10)], name="bal_bars_7")
+
+# Octagonal White Wooden Kiosk (Kosk Kati, z = 16.65 .. 20.15)
+kiosk_r = 3.56
+kiosk_h = 3.45
+kiosk_top = bal_z + kiosk_h
+
+_kiosk_win_cut = box(1.8, 1.42, 1.82)
+  | move(kiosk_r * 0.92, 0, bal_z + 1.98)
+  | rot(0, 0, 22.5)
+  | radial(8, r=0, axis=z)
+  | move(tx, ty, 0)
+
+kiosk_walls = extrude2d(oct_pts(tx, ty, kiosk_r), bal_z - 0.04, kiosk_top)
+  | cut(_kiosk_win_cut)
+  | mat("kiosk_white_timber", color=(0.95, 0.95, 0.93), roughness=0.48)
+
+kiosk_moldings = extrude2d(oct_pts(tx, ty, kiosk_r + 0.12), bal_z - 0.02, bal_z + 0.35)
+  | add(extrude2d(oct_pts(tx, ty, kiosk_r + 0.10), bal_z + 0.92, bal_z + 1.07))
+  | add(loft([
+      (kiosk_top - 0.18, oct_pts(tx, ty, kiosk_r + 0.04)),
+      (kiosk_top + 0.06, oct_pts(tx, ty, kiosk_r + 0.32)),
+      (kiosk_top + 0.24, oct_pts(tx, ty, kiosk_r + 0.44)),
+      (kiosk_top + 0.36, oct_pts(tx, ty, kiosk_r + 0.44))
+    ], segs=8))
+  | mat("white_wood_cornice", color=(0.96, 0.95, 0.93), roughness=0.46)
+
+_pilaster = box(0.28, 0.32, kiosk_h - 0.10, z0=0)
+  | mat("white_wood_cornice", color=(0.96, 0.95, 0.93), roughness=0.46)
+inst(_pilaster,
+  at=[(tx + (kiosk_r - 0.02) * cos(2 * pi * i / 8), ty + (kiosk_r - 0.02) * sin(2 * pi * i / 8), bal_z) for i in range(8)],
+  rot=[(0, 0, i * 45) for i in range(8)],
+  name="kiosk_corner_pilasters"
+)
+
+_kiosk_sash = box(0.14, 1.50, 1.90)
+  | cut(box(0.30, 1.32, 1.72))
+  | add(box(0.10, 0.06, 1.78))
+  | add(box(0.10, 1.38, 0.06, at=(0, 0, 0.38)))
+  | add(box(0.10, 1.38, 0.05, at=(0, 0, -0.22)))
+  | mat("dark_timber_sash", color=(0.24, 0.21, 0.19), roughness=0.58)
+_kiosk_face_r = kiosk_r * cos(pi / 8)
+inst(_kiosk_sash,
+  at=[(tx + _kiosk_face_r * cos(pi / 8 + 2 * pi * i / 8), ty + _kiosk_face_r * sin(pi / 8 + 2 * pi * i / 8), bal_z + 1.98) for i in range(8)],
+  rot=[(0, 0, 22.5 + i * 45) for i in range(8)],
+  name="kiosk_window_sashes"
+)
+
+kiosk_interior_glow = extrude2d(oct_pts(tx, ty, kiosk_r - 0.35), bal_z + 0.30, kiosk_top - 0.25)
+  | mat("kiosk_warm_glow", color=(1.0, 0.88, 0.58), emissive=(1.0, 0.82, 0.44), emissive_strength=1.9, roughness=0.14)
+
+# ==============================================================================
+# 8. 8-FACETED RIBBED OTTOMAN BAROQUE S-CURVE LEAD DOME & UPPER LANTERN GALLERY
+# ==============================================================================
+attic_z0 = kiosk_top + 0.32
+dome_z0 = attic_z0 + 0.55
+
+dome_attic_drum = extrude2d(oct_pts(tx, ty, 3.42), attic_z0 - 0.05, dome_z0 + 0.05)
+  | add(extrude2d(oct_pts(tx, ty, 3.58), dome_z0 - 0.06, dome_z0 + 0.10))
+  | mat("white_wood_cornice", color=(0.94, 0.93, 0.90), roughness=0.50)
+
+baroque_lead_dome = loft([
+  (dome_z0 + 0.05, oct_pts(tx, ty, 3.62)),
+  (dome_z0 + 0.32, oct_pts(tx, ty, 3.74)),
+  (dome_z0 + 0.75, oct_pts(tx, ty, 3.68)),
+  (dome_z0 + 1.25, oct_pts(tx, ty, 3.45)),
+  (dome_z0 + 1.80, oct_pts(tx, ty, 3.05)),
+  (dome_z0 + 2.35, oct_pts(tx, ty, 2.52)),
+  (dome_z0 + 2.90, oct_pts(tx, ty, 2.02)),
+  (dome_z0 + 3.40, oct_pts(tx, ty, 1.66)),
+  (dome_z0 + 3.85, oct_pts(tx, ty, 1.46)),
+  (dome_z0 + 4.25, oct_pts(tx, ty, 1.38)),
+  (dome_z0 + 4.55, oct_pts(tx, ty, 1.44)),
+  (dome_z0 + 4.72, oct_pts(tx, ty, 1.56))
+], segs=8)
+  | mat("weathered_lead_dome", color=(0.28, 0.33, 0.39), metallic=0.48, roughness=0.40)
+
+_dome_rib = tube([
+  (3.62, 0, dome_z0 + 0.08),
+  (3.75, 0, dome_z0 + 0.34),
+  (3.69, 0, dome_z0 + 0.75),
+  (3.46, 0, dome_z0 + 1.25),
+  (3.06, 0, dome_z0 + 1.80),
+  (2.53, 0, dome_z0 + 2.35),
+  (2.03, 0, dome_z0 + 2.90),
+  (1.67, 0, dome_z0 + 3.40),
+  (1.47, 0, dome_z0 + 3.85),
+  (1.39, 0, dome_z0 + 4.25),
+  (1.54, 0, dome_z0 + 4.70)
+], r=0.065)
+  | mat("lead_rib_seam", color=(0.35, 0.40, 0.47), metallic=0.52, roughness=0.36)
+inst(_dome_rib,
+  at=[(tx, ty, 0) for i in range(8)],
+  rot=[(0, 0, i * 45) for i in range(8)],
+  name="dome_lead_ribs"
+)
+
+_lucarne = cyl(0.26, 0.58, segs=16, axis=x)
+  | scale(1.0, 0.85, 1.18)
+  | add(sphere(0.30, at=(-0.14, 0, 0.04)) | scale(1.2, 0.85, 1.15))
+  | mat("weathered_lead_dome", color=(0.32, 0.37, 0.43), metallic=0.48, roughness=0.38)
+inst(_lucarne,
+  at=[(tx + 3.12 * cos(pi / 8 + i * pi / 2), ty + 3.12 * sin(pi / 8 + i * pi / 2), dome_z0 + 1.18) for i in range(4)],
+  rot=[(0, 0, 22.5 + i * 90) for i in range(4)],
+  name="dome_bullseye_lucarnes"
+)
+
+crow_z0 = dome_z0 + 4.68
+crow_r = 1.68
+
+upper_crow_platform = loft([
+  (crow_z0,        oct_pts(tx, ty, 1.48)),
+  (crow_z0 + 0.25, oct_pts(tx, ty, crow_r)),
+  (crow_z0 + 0.45, oct_pts(tx, ty, crow_r + 0.08)),
+  (crow_z0 + 0.56, oct_pts(tx, ty, crow_r + 0.08))
+], segs=8)
+  | add(extrude2d(oct_pts(tx, ty, 1.12), crow_z0 + 0.50, crow_z0 + 1.05))
+  | mat("white_wood_cornice", color=(0.91, 0.90, 0.87), roughness=0.52)
+
+_ur_z = crow_z0 + 0.56
+_ur_r = crow_r - 0.04
+_ur_h = 0.78
+upper_crow_railing = extrude2d(oct_pts(tx, ty, _ur_r + 0.04), _ur_z + _ur_h - 0.05, _ur_z + _ur_h, holes=[oct_pts(tx, ty, _ur_r - 0.04)])
+  | add(extrude2d(oct_pts(tx, ty, _ur_r + 0.03), _ur_z + 0.10, _ur_z + 0.14, holes=[oct_pts(tx, ty, _ur_r - 0.03)]))
+  | mat("wrought_iron_dark", color=(0.15, 0.17, 0.20), metallic=0.78, roughness=0.38)
+
+_upost = cyl(0.035, _ur_h + 0.05, segs=6, z0=0)
+  | mat("wrought_iron_dark", color=(0.15, 0.17, 0.20), metallic=0.78, roughness=0.38)
+inst(_upost,
+  at=[(tx + _ur_r * cos(2 * pi * i / 24), ty + _ur_r * sin(2 * pi * i / 24), _ur_z) for i in range(24)],
+  name="upper_crow_balusters"
+)
+
+# ==============================================================================
+# 9. SUMMIT FLAGPOLE MAST, WAVING 3D TURKISH FLAG & GOLD-LEAF OTTOMAN ALEM
+# ==============================================================================
+mast_z0 = crow_z0 + 0.95
+mast_h = 8.40
+mast_top = mast_z0 + mast_h
+
+summit_flagpole = cone(0.18, 0.09, mast_h)
+  | align_z0(mast_z0)
+  | add(cone(0.38, 0.20, 0.55) | align_z0(mast_z0 - 0.05))
+  | move(tx, ty, 0)
+  | mat("summit_white_mast", color=(0.95, 0.95, 0.94), metallic=0.25, roughness=0.32)
+
+_alem_z = mast_top - 0.05
+_hilal = torus(0.30, 0.055)
+  | rot(90, 0, 0)
+  | cut(sphere(0.25, at=(0.12, 0, 0.15)))
+  | move(0, 0, _alem_z + 1.48)
+
+summit_golden_alem = cyl(0.05, 1.32, segs=12, z0=_alem_z)
+  | add(sphere(0.21, at=(0, 0, _alem_z + 0.30)))
+  | add(cone(0.14, 0.06, 0.35) | align_z0(_alem_z + 0.45))
+  | add(sphere(0.14, at=(0, 0, _alem_z + 0.88)))
+  | add(_hilal)
+  | move(tx, ty, 0)
+  | mat("gold_leaf_alem", color=(0.92, 0.76, 0.24), metallic=0.94, roughness=0.16)
+
+# Billowing 3D Sine-Wave Turkish Flag with crisp protruding white Crescent & 5-Pointed Star on BOTH sides!
+flag_z0 = mast_top - 3.35
+flag_h  = 2.35
+
+_flag_wave_poly = [
+  (tx + 0.10, ty - 0.045),
+  (tx + 0.56, ty + 0.040),
+  (tx + 1.02, ty + 0.095),
+  (tx + 1.48, ty + 0.085),
+  (tx + 1.94, ty + 0.015),
+  (tx + 2.40, ty - 0.065),
+  (tx + 2.86, ty - 0.115),
+  (tx + 3.32, ty - 0.095),
+  (tx + 3.75, ty - 0.025),
+  (tx + 3.75, ty + 0.065),
+  (tx + 3.32, ty - 0.005),
+  (tx + 2.86, ty - 0.025),
+  (tx + 2.40, ty + 0.025),
+  (tx + 1.94, ty + 0.105),
+  (tx + 1.48, ty + 0.175),
+  (tx + 1.02, ty + 0.185),
+  (tx + 0.56, ty + 0.130),
+  (tx + 0.10, ty + 0.045)
+]
+turkish_flag_banner = extrude2d(_flag_wave_poly, flag_z0, flag_z0 + flag_h)
+  | mat("turkish_flag_red", color=(0.86, 0.06, 0.11), roughness=0.55)
+
+# Exact wave center at crescent (x = tx + 1.28 -> y_mid = ty + 0.135) and star (x = tx + 2.08 -> y_mid = ty + 0.045)
+_fc_z = flag_z0 + flag_h * 0.50
+_crescent_emblem = cyl(0.58, 0.16, segs=28, axis=y)
+  | cut(cyl(0.46, 0.28, segs=28, axis=y, at=(0.15, 0, 0)))
+  | rot(0, 0, -4)
+  | move(tx + 1.28, ty + 0.135, _fc_z)
+
+_star_2d = [
+  ((0.20 + 0.115 * cos(pi * i)) * cos(2 * pi * i / 10 + 0.31),
+   (0.20 + 0.115 * cos(pi * i)) * sin(2 * pi * i / 10 + 0.31))
+  for i in range(10)
+]
+_star_emblem = extrude2d(_star_2d, -0.08, 0.08)
+  | rot(90, 0, 0)
+  | rot(0, 0, -10)
+  | move(tx + 2.08, ty + 0.042, _fc_z)
+
+turkish_flag_emblem = _crescent_emblem
+  | add(_star_emblem)
+  | mat("flag_emblem_white", color=(0.99, 0.99, 0.99), roughness=0.40)
+
+# ==============================================================================
+# 10. QUAY PROMENADE BOLLARD LIGHTS
+# ==============================================================================
+_quay_light = box(0.22, 0.22, 0.55, z0=0)
+  | mat("quay_limestone", color=(0.82, 0.79, 0.73), roughness=0.72)
+
+_light_glow = sphere(0.11, at=(0, 0, 0.62))
+  | mat("warm_lamp", color=(1.0, 0.90, 0.62), emissive=(1.0, 0.82, 0.42), emissive_strength=2.6, roughness=0.15)
+
+_qlight_pts = [
+  (-9.6, -9.9, qz), (-4.5, -9.9, qz), (4.8, -9.9, qz), (9.8, -9.9, qz),
+  (13.8, -4.5, qz), (13.1, 1.5, qz), (12.5, 7.5, qz),
+  (6.2, 13.0, qz), (0.0, 12.2, qz), (-6.2, 11.4, qz),
+  (-12.6, 4.2, qz), (-12.4, -4.5, qz)
+]
+inst(_quay_light, at=_qlight_pts, name="quay_light_pillars")
+inst(_light_glow, at=_qlight_pts, name="quay_light_globes")

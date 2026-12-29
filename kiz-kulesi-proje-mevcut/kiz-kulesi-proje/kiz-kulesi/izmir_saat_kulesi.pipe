@@ -1,0 +1,693 @@
+# Izmir Saat Kulesi (Izmir Clock Tower, Konak Square, 1901)
+# 1:1 real-world metric architectural model in Sculta-Pipe (units: meters, Z-up)
+# Total height: 25.00 m, base grounded flush at z = 0.00 m, centered at (0, 0)
+# Set A (cardinal 0, 90, 180, 270 deg): gates -> niches -> medallions -> clocks
+# Set B (diagonal 45, 135, 225, 315 deg): plinth arms + fountain pavilions -> lattice -> stone panels
+
+units("m")
+
+# ==============================================================================
+# MASTER CONSTANTS & HELPERS
+# ==============================================================================
+s2 = sqrt(2) / 2
+c225 = cos(pi / 8)
+
+# Regular octagon vertices with flat faces on 0, 45, 90, 135, 180, 225, 270, 315 deg
+# a = apothem (center to flat face)
+def oct_pts(a) = [(a / c225 * cos(2 * pi * i / 8 + pi / 8), a / c225 * sin(2 * pi * i / 8 + pi / 8)) for i in range(8)]
+
+# Regular N-gon helper for domes and circular lofts
+def poly_n(cx, cy, r, n) = [(cx + r * cos(2 * pi * i / n), cy + r * sin(2 * pi * i / n)) for i in range(n)]
+
+# 16-vertex cruciform-octagonal step polygon (arms on 45, 135, 225, 315 deg)
+# a = cardinal gate-face apothem, L = diagonal arm radial reach, h = diagonal arm half-width
+def plinth_step_pts(a, L, h) = [
+  (a, -(a - h * sqrt(2))),
+  (a, (a - h * sqrt(2))),
+  ((L + h) * s2, (L - h) * s2),
+  ((L - h) * s2, (L + h) * s2),
+  ((a - h * sqrt(2)), a),
+  (-(a - h * sqrt(2)), a),
+  (-(L - h) * s2, (L + h) * s2),
+  (-(L + h) * s2, (L - h) * s2),
+  (-a, (a - h * sqrt(2))),
+  (-a, -(a - h * sqrt(2))),
+  (-(L + h) * s2, -(L - h) * s2),
+  (-(L - h) * s2, -(L + h) * s2),
+  (-(a - h * sqrt(2)), -a),
+  ((a - h * sqrt(2)), -a),
+  ((L - h) * s2, -(L + h) * s2),
+  ((L + h) * s2, -(L - h) * s2)
+]
+
+# Horseshoe arch cutter along X (width w along Y, springing height hs, depth d along X)
+def hs_arch_x(w, hs, d) = (
+  box(d, w * 0.84, hs + 0.04, z0=-0.02)
+  | add(cyl(w * 0.50, d, segs=20, axis=x, at=(0, 0, hs + w * 0.06)))
+)
+
+# Horseshoe arch cutter along Y (width w along X, springing height hs, depth d along Y)
+def hs_arch_y(w, hs, d) = (
+  box(w * 0.84, d, hs + 0.04, z0=-0.02)
+  | add(cyl(w * 0.50, d, segs=20, axis=y, at=(0, 0, hs + w * 0.06)))
+)
+
+# Standard 4-fold cardinal and diagonal rotation/origin arrays
+_orig4 = [(0, 0, 0) for i in range(4)]
+_rot_card = [(0, 0, i * 90) for i in range(4)]
+_rot_diag = [(0, 0, 45 + i * 90) for i in range(4)]
+_orig8 = [(0, 0, 0) for i in range(8)]
+_rot_oct = [(0, 0, i * 45) for i in range(8)]
+
+# ==============================================================================
+# TIER 0: 4-STEP CRUCIFORM WHITE MARBLE PLINTH (z = 0.00 - 0.76 m)
+# AABB = 9.80 m x 9.80 m (fits cleanly inside 2x2 = 10x10 m city grid cells)
+# ==============================================================================
+plinth_step_1 = extrude2d(plinth_step_pts(3.49, 4.94, 1.99), 0.00, 0.19)
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+
+plinth_step_2 = extrude2d(plinth_step_pts(3.21, 4.66, 1.71), 0.19, 0.38)
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+
+plinth_step_3 = extrude2d(plinth_step_pts(2.93, 4.38, 1.43), 0.38, 0.57)
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+
+plinth_step_4 = extrude2d(plinth_step_pts(2.65, 4.10, 1.15), 0.57, 0.76)
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+
+# ==============================================================================
+# TIER 1a: GROUND-FLOOR OCTAGONAL CORE & 4 CARDINAL WROUGHT-IRON GATES (0.76-4.35m)
+# ==============================================================================
+_gate_cut = hs_arch_x(1.30, 2.02, 1.10) | move(2.55, 0, 0.76) | radial(4, r=0, axis=z)
+
+tier1_core = extrude2d(oct_pts(2.45), 0.74, 4.35)
+  | cut(_gate_cut)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+
+# Dark recessed shadow backing inside the 4 cardinal gates
+_gate_shadow_proto = box(0.06, 1.24, 2.66, at=(2.06, 0, 2.11))
+  | mat("shadow_interior", color=(0.09, 0.08, 0.08), roughness=0.95)
+inst(_gate_shadow_proto, at=_orig4, rot=_rot_card, name="tier1_gate_shadows")
+
+# Wrought-iron gate grilles (frame, vertical bars, crossbars, tympanum bars)
+_gate_iron_proto = (
+  box(0.05, 0.06, 2.05, at=(2.26, -0.52, 1.79))
+  | add(box(0.05, 0.06, 2.05, at=(2.26, 0.52, 1.79)))
+  | add(box(0.04, 0.035, 2.62, at=(2.26, -0.34, 2.08)))
+  | add(box(0.04, 0.035, 2.74, at=(2.26, -0.17, 2.14)))
+  | add(box(0.04, 0.035, 2.78, at=(2.26, 0.00, 2.16)))
+  | add(box(0.04, 0.035, 2.74, at=(2.26, 0.17, 2.14)))
+  | add(box(0.04, 0.035, 2.62, at=(2.26, 0.34, 2.08)))
+  | add(box(0.04, 1.08, 0.045, at=(2.26, 0, 1.12)))
+  | add(box(0.04, 1.08, 0.045, at=(2.26, 0, 1.62)))
+  | add(box(0.04, 1.08, 0.045, at=(2.26, 0, 2.12)))
+  | add(box(0.04, 1.12, 0.055, at=(2.26, 0, 2.66)))
+  | add(box(0.04, 1.18, 0.040, at=(2.26, 0, 3.05)))
+  | add(pipe(0.62, 0.56, 0.05, segs=20, axis=x, at=(2.26, 0, 2.86)))
+  | mat("wrought_iron", color=(0.13, 0.13, 0.14), metallic=0.72, roughness=0.42)
+)
+inst(_gate_iron_proto, at=_orig4, rot=_rot_card, name="tier1_wrought_iron_gates")
+
+# Carved limestone rectangular spandrel frames around the 4 Set A gates
+_gate_frame_proto = (
+  box(0.10, 0.14, 3.22, at=(2.46, -0.82, 2.38))
+  | add(box(0.10, 0.14, 3.22, at=(2.46, 0.82, 2.38)))
+  | add(box(0.10, 1.78, 0.14, at=(2.46, 0, 3.92)))
+  | add(box(0.08, 0.24, 0.24, at=(2.46, -0.58, 3.60)))
+  | add(box(0.08, 0.24, 0.24, at=(2.46, 0.58, 3.60)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_gate_frame_proto, at=_orig4, rot=_rot_card, name="tier1_gate_frames")
+
+# ==============================================================================
+# TIER 1b: 4 PROJECTING FOUNTAIN PAVILIONS (SEBIL) ON SET B DIAGONALS (45,135,225,315)
+# Built along +X (x = 2.40 .. 4.32, y = -1.06 .. +1.06), instanced at _rot_diag
+# ==============================================================================
+# 4 white marble corner columns per pavilion (pedestal + base + shaft + capital)
+_pav_col = (
+  box(0.30, 0.30, 0.42, z0=0.74)
+  | add(cyl(0.145, 0.09, segs=16, z0=1.14))
+  | add(cyl(0.11, 1.42, segs=16, z0=1.21))
+  | add(cone(0.11, 0.17, 0.20, segs=12, z0=2.61))
+  | add(box(0.32, 0.32, 0.12, z0=2.79))
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+)
+_pav_4cols = (
+  _pav_col | move(2.62, -0.88, 0)
+  | add(_pav_col | move(2.62, 0.88, 0))
+  | add(_pav_col | move(3.74, -0.88, 0))
+  | add(_pav_col | move(3.74, 0.88, 0))
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+)
+inst(_pav_4cols, at=_orig4, rot=_rot_diag, name="tier1_pavilion_columns")
+
+# Open 3-arch canopy & spandrel hood (limestone_main, z = 2.88 - 4.22)
+_pav_canopy_raw = box(1.56, 2.12, 1.34, at=(3.16, 0, 3.55))
+_pav_hollow = box(1.22, 1.54, 1.24, at=(3.08, 0, 3.36))
+_pav_front_arch = hs_arch_x(1.16, 0.36, 1.10) | move(3.84, 0, 2.84)
+_pav_side_arch = hs_arch_y(0.86, 0.34, 2.80) | move(3.18, 0, 2.84)
+
+_pav_canopy_proto = (
+  _pav_canopy_raw
+  | cut(_pav_hollow)
+  | cut(_pav_front_arch)
+  | cut(_pav_side_arch)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+)
+inst(_pav_canopy_proto, at=_orig4, rot=_rot_diag, name="tier1_pavilion_canopies")
+
+# Recessed shaded stone backing on diagonal core behind each fountain bowl
+_pav_back_recess = box(0.06, 1.48, 2.90, at=(2.47, 0, 2.22))
+  | mat("limestone_recess", color=(0.64, 0.59, 0.50), roughness=0.88)
+inst(_pav_back_recess, at=_orig4, rot=_rot_diag, name="tier1_pavilion_back_recesses")
+
+# Relief trim moldings on pavilion spandrels (limestone_relief)
+_pav_trim_proto = (
+  box(0.08, 2.16, 0.12, at=(3.94, 0, 4.02))
+  | add(box(1.58, 0.08, 0.12, at=(3.16, -1.06, 4.02)))
+  | add(box(1.58, 0.08, 0.12, at=(3.16, 1.06, 4.02)))
+  | add(box(0.08, 0.12, 1.18, at=(3.94, -0.96, 3.48)))
+  | add(box(0.08, 0.12, 1.18, at=(3.94, 0.96, 3.48)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_pav_trim_proto, at=_orig4, rot=_rot_diag, name="tier1_pavilion_trim")
+
+# Central pedestal fountain bowl (fiskiye) inside each pavilion (white_marble)
+_fiskiye_bowl = loft([
+  (1.54, poly_n(3.18, 0, 0.12, 16)),
+  (1.62, poly_n(3.18, 0, 0.24, 16)),
+  (1.74, poly_n(3.18, 0, 0.37, 16)),
+  (1.82, poly_n(3.18, 0, 0.39, 16))
+], segs=16)
+
+_fiskiye_proto = (
+  box(0.46, 0.46, 0.22, at=(3.18, 0, 0.85))
+  | add(cyl(0.11, 0.64, segs=14, at=(3.18, 0, 1.26)))
+  | add(_fiskiye_bowl)
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+)
+inst(_fiskiye_proto, at=_orig4, rot=_rot_diag, name="tier1_fountain_bowls")
+
+# Outer rectangular marble trough (yalak) at base of each pavilion (white_marble)
+_yalak_proto = (
+  box(0.42, 0.98, 0.46, at=(4.12, 0, 0.79))
+  | cut(box(0.26, 0.82, 0.36, at=(4.12, 0, 0.92)))
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+)
+inst(_yalak_proto, at=_orig4, rot=_rot_diag, name="tier1_fountain_troughs")
+
+# Dark water surface inside outer trough & fountain bowl
+_trough_water_proto = (
+  box(0.24, 0.80, 0.04, at=(4.12, 0, 0.93))
+  | add(cyl(0.32, 0.03, segs=14, at=(3.18, 0, 1.81)))
+  | mat("shadow_interior", color=(0.09, 0.08, 0.08), roughness=0.95)
+)
+inst(_trough_water_proto, at=_orig4, rot=_rot_diag, name="tier1_fountain_water")
+
+# Carved cream limestone pavilion domes (limestone_relief - NOT green copper!)
+_pav_dome_loft = loft([
+  (4.50, poly_n(3.18, 0, 0.76, 16)),
+  (4.68, poly_n(3.18, 0, 0.73, 16)),
+  (4.88, poly_n(3.18, 0, 0.63, 16)),
+  (5.06, poly_n(3.18, 0, 0.47, 16)),
+  (5.20, poly_n(3.18, 0, 0.27, 16)),
+  (5.30, poly_n(3.18, 0, 0.07, 16))
+], segs=16)
+
+_pav_dome_rib = tube([
+  (0.77, 0, 4.52), (0.74, 0, 4.68), (0.64, 0, 4.88),
+  (0.48, 0, 5.06), (0.28, 0, 5.20), (0.08, 0, 5.29)
+], r=0.022, closed=false)
+
+_pav_dome_ribs_unit = (
+  _pav_dome_rib | move(3.18, 0, 0)
+  | add(_pav_dome_rib | rot(0, 0, 45) | move(3.18, 0, 0))
+  | add(_pav_dome_rib | rot(0, 0, 90) | move(3.18, 0, 0))
+  | add(_pav_dome_rib | rot(0, 0, 135) | move(3.18, 0, 0))
+  | add(_pav_dome_rib | rot(0, 0, 180) | move(3.18, 0, 0))
+  | add(_pav_dome_rib | rot(0, 0, 225) | move(3.18, 0, 0))
+  | add(_pav_dome_rib | rot(0, 0, 270) | move(3.18, 0, 0))
+  | add(_pav_dome_rib | rot(0, 0, 315) | move(3.18, 0, 0))
+  | mat("limestone_relief_rib", color=(0.86, 0.81, 0.71), roughness=0.76)
+)
+inst(_pav_dome_ribs_unit, at=_orig4, rot=_rot_diag, name="tier1_pavilion_dome_ribs")
+
+_pav_dome_proto = (
+  cyl(0.80, 0.34, segs=16, at=(3.18, 0, 4.35))
+  | add(_pav_dome_loft)
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_pav_dome_proto, at=_orig4, rot=_rot_diag, name="tier1_pavilion_domes")
+
+# Dark bronze finials on the 4 pavilion domes (z = 5.26 - 5.86)
+_pav_finial_proto = (
+  cone(0.11, 0.035, 0.16, segs=12, at=(3.18, 0, 5.34))
+  | add(cyl(0.022, 0.46, segs=10, at=(3.18, 0, 5.62)))
+  | add(sphere(0.055, segs=12) | move(3.18, 0, 5.52))
+  | mat("dark_bronze", color=(0.26, 0.23, 0.18), metallic=0.78, roughness=0.38)
+)
+inst(_pav_finial_proto, at=_orig4, rot=_rot_diag, name="tier1_pavilion_finials")
+
+# ==============================================================================
+# TIER 1c: CONTINUOUS CORNICE & MOORISH CRENELLATED PARAPET (z = 4.15 - 4.78 m)
+# ==============================================================================
+tier1_core_cornice = extrude2d(oct_pts(2.56), 4.15, 4.38)
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+_pav_cornice_proto = box(1.66, 2.30, 0.23, at=(3.20, 0, 4.265))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+inst(_pav_cornice_proto, at=_orig4, rot=_rot_diag, name="tier1_pavilion_cornices")
+
+# Stepped Moorish merlon prototype (dendan, facing +X, width along Y = 0.26, depth along X = 0.14, height = 0.38)
+_merlon = (
+  box(0.14, 0.26, 0.14, z0=0.00)
+  | add(box(0.14, 0.18, 0.14, z0=0.12))
+  | add(box(0.14, 0.09, 0.14, z0=0.24))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+
+# Taller corner pinnacle prototype
+_pinnacle = (
+  box(0.18, 0.18, 0.20, z0=0.00)
+  | add(cone(0.10, 0.02, 0.26, segs=8, z0=0.18))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+
+# Merlons along the 4 cardinal gate faces (5 merlons per face, x = 2.48, z = 4.36)
+_t1_gate_merlon_row = (
+  _merlon | move(2.48, -0.72, 4.36)
+  | add(_merlon | move(2.48, -0.36, 4.36))
+  | add(_merlon | move(2.48, 0.00, 4.36))
+  | add(_merlon | move(2.48, 0.36, 4.36))
+  | add(_merlon | move(2.48, 0.72, 4.36))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t1_gate_merlon_row, at=_orig4, rot=_rot_card, name="tier1_gate_crenellations")
+
+# Merlons & corner pinnacles wrapping the 3 outer faces of each diagonal pavilion
+_t1_pav_merlons = (
+  _merlon | move(3.96, -0.72, 4.36)
+  | add(_merlon | move(3.96, -0.36, 4.36))
+  | add(_merlon | move(3.96, 0.00, 4.36))
+  | add(_merlon | move(3.96, 0.36, 4.36))
+  | add(_merlon | move(3.96, 0.72, 4.36))
+  | add(_merlon | rot(0, 0, 90) | move(2.84, -1.08, 4.36))
+  | add(_merlon | rot(0, 0, 90) | move(3.20, -1.08, 4.36))
+  | add(_merlon | rot(0, 0, 90) | move(3.56, -1.08, 4.36))
+  | add(_merlon | rot(0, 0, 90) | move(2.84, 1.08, 4.36))
+  | add(_merlon | rot(0, 0, 90) | move(3.20, 1.08, 4.36))
+  | add(_merlon | rot(0, 0, 90) | move(3.56, 1.08, 4.36))
+  | add(_pinnacle | move(3.96, -1.08, 4.36))
+  | add(_pinnacle | move(3.96, 1.08, 4.36))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t1_pav_merlons, at=_orig4, rot=_rot_diag, name="tier1_pavilion_crenellations")
+
+# ==============================================================================
+# TIER 2: OPEN 24-ARCH GALLERY (REVAK) WITH ROSE MARBLE COLUMNS (z = 4.76 - 8.40 m)
+# ==============================================================================
+# Stylobate base ring
+tier2_stylobate = extrude2d(oct_pts(2.44), 4.36, 5.10)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+
+# Recessed inner octagonal core (creates 0.66 m deep open shadow behind the 24 arches)
+tier2_inner_core = extrude2d(oct_pts(1.72), 5.05, 7.80)
+  | mat("limestone_recess", color=(0.64, 0.59, 0.50), roughness=0.88)
+
+# Dark recessed shadow accents on inner core behind the arcade
+_t2_core_shadow = box(0.06, 1.12, 2.10, at=(1.74, 0, 6.20))
+  | mat("shadow_interior", color=(0.09, 0.08, 0.08), roughness=0.95)
+inst(_t2_core_shadow, at=_orig8, rot=_rot_oct, name="tier2_core_shadows")
+
+# Gallery columns: 8 corner piers (at octagon vertices) + 16 intermediate shafts (2 per face)
+# Reddish-pink ROSE MARBLE shafts with WHITE MARBLE bases & capitals
+_t2_rose_shafts_face = (
+  cyl(0.082, 1.40, segs=14, at=(2.36, -0.325, 5.94))
+  | add(cyl(0.082, 1.40, segs=14, at=(2.36, 0.325, 5.94)))
+  | add(cyl(0.102, 1.40, segs=14, at=(2.36, 0.978, 5.94)))
+  | mat("rose_marble", color=(0.70, 0.48, 0.41), metallic=0.03, roughness=0.45)
+)
+inst(_t2_rose_shafts_face, at=_orig8, rot=_rot_oct, name="tier2_rose_marble_columns")
+
+_t2_col_bc_unit = (
+  box(0.22, 0.22, 0.18, z0=5.08)
+  | add(cone(0.085, 0.135, 0.16, segs=12, z0=6.62))
+  | add(box(0.24, 0.24, 0.10, z0=6.76))
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+)
+_t2_col_bc_face = (
+  _t2_col_bc_unit | move(2.36, -0.325, 0)
+  | add(_t2_col_bc_unit | move(2.36, 0.325, 0))
+  | add(_t2_col_bc_unit | move(2.36, 0.978, 0))
+  | mat("white_marble", color=(0.88, 0.87, 0.84), metallic=0.02, roughness=0.52)
+)
+inst(_t2_col_bc_face, at=_orig8, rot=_rot_oct, name="tier2_column_bases_capitals")
+
+# Upper 24-arch spandrel ring (3 horseshoe arches per octagonal face, z = 6.82 - 7.68)
+_t2_3arch_cut = (
+  hs_arch_x(0.45, 0.24, 0.95) | move(2.26, -0.65, 6.80)
+  | add(hs_arch_x(0.45, 0.24, 0.95) | move(2.26, 0.00, 6.80))
+  | add(hs_arch_x(0.45, 0.24, 0.95) | move(2.26, 0.65, 6.80))
+  | radial(8, r=0, axis=z)
+)
+tier2_arcade_ring = extrude2d(oct_pts(2.42), 6.82, 7.68, holes=[oct_pts(2.04)])
+  | cut(_t2_3arch_cut)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+
+# Tier 2 overhanging cornice & roof deck (z = 7.65 - 7.94)
+tier2_cornice = (
+  extrude2d(oct_pts(2.48), 7.65, 7.78)
+  | add(extrude2d(oct_pts(2.58), 7.76, 7.94))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+
+# Tier 2 parapet rim & continuous Moorish crenellations (z = 7.92 - 8.42)
+tier2_parapet_rim = extrude2d(oct_pts(2.56), 7.92, 8.06, holes=[oct_pts(2.36)])
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+_t2_merlon_face = (
+  _merlon | move(2.47, -0.72, 8.04)
+  | add(_merlon | move(2.47, -0.36, 8.04))
+  | add(_merlon | move(2.47, 0.00, 8.04))
+  | add(_merlon | move(2.47, 0.36, 8.04))
+  | add(_merlon | move(2.47, 0.72, 8.04))
+  | add(_pinnacle | move(2.47, 1.02, 8.04))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t2_merlon_face, at=_orig8, rot=_rot_oct, name="tier2_balcony_crenellations")
+
+# ==============================================================================
+# TIER 3: TALL OCTAGONAL SHAFT, DIAMOND LATTICE, 4 NICHES & 4 MEDALLIONS (8.40-16.50m)
+# ==============================================================================
+# Stepped shaft base collar (z = 7.90 - 8.76)
+tier3_base_collar = (
+  extrude2d(oct_pts(1.56), 7.90, 8.48)
+  | add(extrude2d(oct_pts(1.46), 8.46, 8.76))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+
+# Recessed octagonal shaft backing core (limestone_recess so lattice pops)
+tier3_shaft_core = extrude2d(oct_pts(1.34), 8.70, 16.55)
+  | mat("limestone_recess", color=(0.64, 0.59, 0.50), roughness=0.88)
+
+# 8 corner pilasters & horizontal top/bottom panel frames on all 8 faces
+_t3_frame_face = (
+  box(0.08, 0.14, 7.82, at=(1.36, -0.50, 12.62))
+  | add(box(0.08, 0.14, 7.82, at=(1.36, 0.50, 12.62)))
+  | add(box(0.08, 1.12, 0.16, at=(1.36, 0, 8.84)))
+  | add(box(0.08, 1.12, 0.16, at=(1.36, 0, 16.36)))
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+)
+inst(_t3_frame_face, at=_orig8, rot=_rot_oct, name="tier3_shaft_frames")
+
+# Interlaced diamond / lozenge (baklava) lattice relief tile (0.86 m wide x 0.44 m tall)
+_lat_bar_p = box(0.045, 0.54, 0.042) | rot(45, 0, 0)
+_lat_bar_m = box(0.045, 0.54, 0.042) | rot(-45, 0, 0)
+
+_lat_cell = (
+  _lat_bar_p | move(1.355, -0.21, 0)
+  | add(_lat_bar_m | move(1.355, -0.21, 0))
+  | add(_lat_bar_p | move(1.355, 0.21, 0))
+  | add(_lat_bar_m | move(1.355, 0.21, 0))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+
+# Place 16 stacked lattice rows on all 8 faces via inst (z = 9.16 .. 16.06, step 0.46 m)
+_lat_at_0 = [(0, 0, 9.14 + 0.45 * j) for j in range(16)]
+_lat_rot_0 = [(0, 0, 0) for j in range(16)]
+_lat_rot_1 = [(0, 0, 45) for j in range(16)]
+_lat_rot_2 = [(0, 0, 90) for j in range(16)]
+_lat_rot_3 = [(0, 0, 135) for j in range(16)]
+_lat_rot_4 = [(0, 0, 180) for j in range(16)]
+_lat_rot_5 = [(0, 0, 225) for j in range(16)]
+_lat_rot_6 = [(0, 0, 270) for j in range(16)]
+_lat_rot_7 = [(0, 0, 315) for j in range(16)]
+
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_0, name="tier3_lattice_f0")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_1, name="tier3_lattice_f1")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_2, name="tier3_lattice_f2")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_3, name="tier3_lattice_f3")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_4, name="tier3_lattice_f4")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_5, name="tier3_lattice_f5")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_6, name="tier3_lattice_f6")
+inst(_lat_cell, at=_lat_at_0, rot=_lat_rot_7, name="tier3_lattice_f7")
+
+# Tier 3b: 4 Mid-Shaft Corbelled Horseshoe Niches & Mini-Balconies on Set A (cardinal)
+_niche_body_proto = (
+  # Corbel brackets under mini-balcony (z = 11.20 - 11.48)
+  box(0.28, 0.10, 0.28, at=(1.48, -0.28, 11.34))
+  | add(box(0.28, 0.10, 0.28, at=(1.48, 0.00, 11.34)))
+  | add(box(0.28, 0.10, 0.28, at=(1.48, 0.28, 11.34)))
+  # Projecting mini-balcony parapet box (z = 11.46 - 12.06)
+  | add(box(0.32, 0.78, 0.60, at=(1.50, 0, 11.76)))
+  | add(box(0.36, 0.84, 0.09, at=(1.51, 0, 12.04)))
+  # Arch hood frame around recessed niche (z = 12.06 - 13.30)
+  | add(box(0.22, 0.76, 1.24, at=(1.46, 0, 12.68)) | cut(hs_arch_x(0.48, 0.62, 0.60) | move(1.52, 0, 12.06)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_niche_body_proto, at=_orig4, rot=_rot_card, name="tier3_cardinal_niches")
+
+_niche_shadow_proto = (
+  box(0.06, 0.44, 0.94, at=(1.39, 0, 12.56))
+  | mat("shadow_interior", color=(0.09, 0.08, 0.08), roughness=0.95)
+)
+inst(_niche_shadow_proto, at=_orig4, rot=_rot_card, name="tier3_niche_shadows")
+
+# Tier 3c: 4 Upper-Shaft Circular Crescent-Star Medallions on Set A (cardinal, z = 15.10 m)
+_crescent_med = (
+  torus(0.19, 0.036, segs=18)
+  | rot(0, 90, 0)
+  | cut(sphere(0.17, segs=14) | move(0, 0, 0.08))
+  | move(1.44, 0, 15.06)
+)
+
+_medallion_proto = (
+  cyl(0.43, 0.09, segs=24, axis=x, at=(1.39, 0, 15.10))
+  | add(pipe(0.44, 0.36, 0.11, segs=24, axis=x, at=(1.41, 0, 15.10)))
+  | add(_crescent_med)
+  | add(cyl(0.055, 0.07, segs=10, axis=x, at=(1.44, 0, 15.22)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_medallion_proto, at=_orig4, rot=_rot_card, name="tier3_cardinal_medallions")
+
+# ==============================================================================
+# TIER 4: MUQARNAS CORBELS, CLOCK CHAMBER & UPPER BALCONY (z = 16.50 - 20.90 m)
+# ==============================================================================
+# Lower collar & flared backing loft (a = 1.38 -> 1.72)
+tier4_corbel_collar = extrude2d(oct_pts(1.45), 16.48, 16.66)
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+tier4_corbel_backing = loft([
+  (16.64, oct_pts(1.38)),
+  (16.95, oct_pts(1.52)),
+  (17.24, oct_pts(1.66)),
+  (17.40, oct_pts(1.74))
+], segs=8)
+  | mat("limestone_recess", color=(0.64, 0.59, 0.50), roughness=0.88)
+
+# Dense ring of projecting vertical console/muqarnas brackets (5 per face x 8 = 40)
+_muq_bracket = (
+  box(0.22, 0.12, 0.22, at=(1.48, 0, 16.76))
+  | add(box(0.30, 0.13, 0.22, at=(1.55, 0, 16.96)))
+  | add(box(0.38, 0.14, 0.22, at=(1.62, 0, 17.16)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+_muq_face = (
+  _muq_bracket | move(0, -0.50, 0)
+  | add(_muq_bracket | move(0, -0.25, 0))
+  | add(_muq_bracket | move(0, 0.00, 0))
+  | add(_muq_bracket | move(0, 0.25, 0))
+  | add(_muq_bracket | move(0, 0.50, 0))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_muq_face, at=_orig8, rot=_rot_oct, name="tier4_muqarnas_corbels")
+
+tier4_corbel_cap = extrude2d(oct_pts(1.77), 17.24, 17.42)
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+# Octagonal Clock Chamber body (z = 17.40 - 19.78, a = 1.72)
+tier4_clock_chamber = extrude2d(oct_pts(1.72), 17.40, 19.78)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+
+# Corner pilasters on all 8 faces of clock chamber
+_t4_pilaster_face = (
+  box(0.10, 0.14, 2.34, at=(1.74, -0.66, 18.58))
+  | add(box(0.10, 0.14, 2.34, at=(1.74, 0.66, 18.58)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t4_pilaster_face, at=_orig8, rot=_rot_oct, name="tier4_chamber_pilasters")
+
+# Set A (4 cardinal faces): Carved clock surround + circular clock (z = 18.60 m)
+_clock_surround_proto = (
+  box(0.08, 1.24, 0.12, at=(1.75, 0, 19.48))
+  | add(box(0.08, 1.24, 0.12, at=(1.75, 0, 17.72)))
+  | add(box(0.08, 0.12, 1.88, at=(1.75, -0.56, 18.60)))
+  | add(box(0.08, 0.12, 1.88, at=(1.75, 0.56, 18.60)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_clock_surround_proto, at=_orig4, rot=_rot_card, name="tier4_clock_surrounds")
+
+# Crisp white circular clock dials (4 faces)
+_clock_dial_proto = (
+  cyl(0.49, 0.06, segs=24, axis=x, at=(1.76, 0, 18.60))
+  | mat("clock_dial_white", color=(0.95, 0.95, 0.92), metallic=0.02, roughness=0.28)
+)
+inst(_clock_dial_proto, at=_orig4, rot=_rot_card, name="tier4_clock_dials")
+
+# Dark wrought-iron clock bezels, 12 hour marks, hub & hands (10:10 pose)
+_tick_v = box(0.03, 0.035, 0.095)
+_tick_h = box(0.03, 0.095, 0.035)
+_tick_s = box(0.03, 0.030, 0.070)
+
+_clock_hardware_proto = (
+  pipe(0.57, 0.47, 0.10, segs=24, axis=x, at=(1.76, 0, 18.60))
+  # 12 hour marks at radius 0.39 m
+  | add(_tick_v | move(1.795, 0.00, 18.99))
+  | add(_tick_v | move(1.795, 0.00, 18.21))
+  | add(_tick_h | move(1.795, 0.39, 18.60))
+  | add(_tick_h | move(1.795, -0.39, 18.60))
+  | add(_tick_s | rot(30, 0, 0) | move(1.795, 0.195, 18.938))
+  | add(_tick_s | rot(60, 0, 0) | move(1.795, 0.338, 18.795))
+  | add(_tick_s | rot(-60, 0, 0) | move(1.795, 0.338, 18.405))
+  | add(_tick_s | rot(-30, 0, 0) | move(1.795, 0.195, 18.262))
+  | add(_tick_s | rot(30, 0, 0) | move(1.795, -0.195, 18.262))
+  | add(_tick_s | rot(60, 0, 0) | move(1.795, -0.338, 18.405))
+  | add(_tick_s | rot(-60, 0, 0) | move(1.795, -0.338, 18.795))
+  | add(_tick_s | rot(-30, 0, 0) | move(1.795, -0.195, 18.938))
+  # Center pin + hour hand (~10 o'clock) + minute hand (~2 o'clock)
+  | add(cyl(0.042, 0.06, segs=12, axis=x, at=(1.805, 0, 18.60)))
+  | add(box(0.028, 0.045, 0.27, at=(0, 0, 0.11)) | rot(-60, 0, 0) | move(1.81, 0, 18.60))
+  | add(box(0.025, 0.032, 0.36, at=(0, 0, 0.16)) | rot(55, 0, 0) | move(1.815, 0, 18.60))
+  | mat("wrought_iron", color=(0.13, 0.13, 0.14), metallic=0.72, roughness=0.42)
+)
+inst(_clock_hardware_proto, at=_orig4, rot=_rot_card, name="tier4_clock_bezels_hands")
+
+# Set B (4 diagonal faces): Carved rectangular Moorish geometric relief panel (NO clock)
+_diag_panel_proto = (
+  box(0.07, 1.08, 0.12, at=(1.74, 0, 19.44))
+  | add(box(0.07, 1.08, 0.12, at=(1.74, 0, 17.76)))
+  | add(box(0.07, 0.12, 1.80, at=(1.74, -0.48, 18.60)))
+  | add(box(0.07, 0.12, 1.80, at=(1.74, 0.48, 18.60)))
+  | add(box(0.06, 0.56, 0.56) | rot(45, 0, 0) | move(1.75, 0, 18.60))
+  | add(cyl(0.18, 0.08, segs=16, axis=x, at=(1.76, 0, 18.60)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_diag_panel_proto, at=_orig4, rot=_rot_diag, name="tier4_diagonal_stone_panels")
+
+# Upper dentil brackets, projecting cornice & crenellated balcony (z = 19.75 - 20.95 m)
+_t4_dentil = box(0.24, 0.10, 0.24, at=(1.82, 0, 19.88))
+_t4_dentil_face = (
+  _t4_dentil | move(0, -0.52, 0)
+  | add(_t4_dentil | move(0, -0.26, 0))
+  | add(_t4_dentil | move(0, 0.00, 0))
+  | add(_t4_dentil | move(0, 0.26, 0))
+  | add(_t4_dentil | move(0, 0.52, 0))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t4_dentil_face, at=_orig8, rot=_rot_oct, name="tier4_upper_dentils")
+
+tier4_upper_cornice = extrude2d(oct_pts(1.96), 19.98, 20.26)
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+tier4_balcony_rim = extrude2d(oct_pts(1.94), 20.24, 20.52, holes=[oct_pts(1.74)])
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+_t4_merlon_face = (
+  _merlon | move(1.86, -0.54, 20.50)
+  | add(_merlon | move(1.86, -0.18, 20.50))
+  | add(_merlon | move(1.86, 0.18, 20.50))
+  | add(_merlon | move(1.86, 0.54, 20.50))
+  | add(_pinnacle | move(1.86, 0.77, 20.50))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t4_merlon_face, at=_orig8, rot=_rot_oct, name="tier4_balcony_crenellations")
+
+# ==============================================================================
+# TIER 5: OPEN 8-ARCH LANTERN, PATINATED COPPER DOME & TALL FINIAL (20.25-25.00m)
+# ==============================================================================
+# Lantern base plinth
+tier5_lantern_plinth = extrude2d(oct_pts(1.14), 20.24, 20.96)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+
+# 8 slender corner columns around open lantern (at vertices of a = 1.04, R = 1.126)
+_t5_col_proto = (
+  box(0.20, 0.20, 0.14, at=(1.04, 0.431, 21.01))
+  | add(cyl(0.082, 0.96, segs=12, at=(1.04, 0.431, 21.54)))
+  | add(box(0.22, 0.22, 0.12, at=(1.04, 0.431, 22.04)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t5_col_proto, at=_orig8, rot=_rot_oct, name="tier5_lantern_columns")
+
+# Open 8-arch lantern spandrel ring (1 horseshoe arch per face, z = 22.04 - 22.60)
+_t5_arch_cut = hs_arch_x(0.54, 0.24, 0.85) | move(1.06, 0, 22.00) | radial(8, r=0, axis=z)
+
+tier5_lantern_ring = extrude2d(oct_pts(1.10), 22.04, 22.60, holes=[oct_pts(0.84)])
+  | cut(_t5_arch_cut)
+  | mat("limestone_main", color=(0.79, 0.74, 0.64), roughness=0.82)
+
+# Central dark bronze chime / bell rod visible inside open lantern
+tier5_lantern_bell = (
+  cyl(0.055, 1.65, segs=12, z0=20.94)
+  | add(cone(0.24, 0.10, 0.34, segs=16, z0=21.52))
+  | mat("dark_bronze", color=(0.26, 0.23, 0.18), metallic=0.78, roughness=0.38)
+)
+
+# Lantern mini cornice & mini crenellated parapet (z = 22.58 - 23.02)
+tier5_lantern_cornice = extrude2d(oct_pts(1.18), 22.58, 22.74)
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+
+_mini_merlon = (
+  box(0.10, 0.18, 0.12, z0=0.00)
+  | add(box(0.10, 0.10, 0.12, z0=0.10))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+_t5_merlon_face = (
+  _mini_merlon | move(1.12, -0.26, 22.72)
+  | add(_mini_merlon | move(1.12, 0.00, 22.72))
+  | add(_mini_merlon | move(1.12, 0.26, 22.72))
+  | add(box(0.14, 0.14, 0.28, at=(1.12, 0.46, 22.86)))
+  | mat("limestone_relief", color=(0.84, 0.79, 0.69), roughness=0.78)
+)
+inst(_t5_merlon_face, at=_orig8, rot=_rot_oct, name="tier5_lantern_crenellations")
+
+# Tier 5b: Patinated Verdigris Copper Top Dome ONLY (z = 22.72 - 23.76 m)
+_top_dome_loft = loft([
+  (23.00, poly_n(0, 0, 0.86, 20)),
+  (23.16, poly_n(0, 0, 0.83, 20)),
+  (23.34, poly_n(0, 0, 0.72, 20)),
+  (23.52, poly_n(0, 0, 0.54, 20)),
+  (23.66, poly_n(0, 0, 0.30, 20)),
+  (23.76, poly_n(0, 0, 0.08, 20))
+], segs=20)
+
+tier5_copper_dome = (
+  cyl(0.88, 0.30, segs=20, z0=22.72)
+  | add(_top_dome_loft)
+  | mat("patina_copper", color=(0.44, 0.53, 0.48), metallic=0.38, roughness=0.55)
+)
+
+# 8 subtle standing-seam dome ribs (single polyline tube instanced 8x)
+_dome_rib = tube([
+  (0.87, 0, 23.02), (0.84, 0, 23.16), (0.73, 0, 23.34),
+  (0.55, 0, 23.52), (0.31, 0, 23.66), (0.09, 0, 23.75)
+], r=0.022, closed=false)
+  | mat("patina_copper_rib", color=(0.40, 0.49, 0.44), metallic=0.40, roughness=0.52)
+inst(_dome_rib, at=_orig8, rot=_rot_oct, name="tier5_dome_ribs")
+
+# Tier 5c: Tall Dark Bronze Crescent Finial (Alem, z = 23.72 - 25.00 m)
+_alem_crescent = (
+  torus(0.11, 0.022, segs=20)
+  | rot(90, 0, 0)
+  | cut(sphere(0.10, segs=16) | move(0, 0, 0.055))
+  | move(0, 0, 24.84)
+)
+
+tier5_bronze_finial = (
+  cone(0.15, 0.04, 0.22, segs=16, z0=23.72)
+  | add(cyl(0.018, 1.12, segs=12, z0=23.82))
+  | add(sphere(0.088, segs=14) | move(0, 0, 24.04))
+  | add(sphere(0.058, segs=14) | move(0, 0, 24.28))
+  | add(_alem_crescent)
+  | add(cone(0.022, 0.005, 0.09, segs=10, z0=24.91))
+  | mat("dark_bronze", color=(0.26, 0.23, 0.18), metallic=0.78, roughness=0.38)
+)

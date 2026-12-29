@@ -1,0 +1,449 @@
+# Safranbolu Konagi (Historic 3-Story Ottoman Timber-Framed Mansion - Safranbolu)
+# 1:1 Real-World Metric Scale (units: meters, Z-up, base at z = 0.00 m for unified map integration)
+# Architectural Reference:
+#   - Ground Floor (Zemin Kat, z = 0.00 .. 3.40 m): Rubble-stone corner piers & side walls with horizontal
+#     timber tie-beams (hatil), recessed dark timber entrance door on left, broad vertical timber-slatted
+#     hayat/taslik facade across center and right bays.
+#   - 1st & 2nd Upper Floors (1. Kat z = 3.40 .. 6.45 m, 2. Kat z = 6.45 .. 9.45 m):
+#     Symmetrical double front cumbas (cikma) flanking a recessed central bay, overhanging the ground floor
+#     on dense rows of diagonal timber brackets (elibogrunde / payanda). White lime-plastered walls with
+#     dark walnut timber framing, multi-pane windows with angled open wooden shutters (kepenk) and sill
+#     balustrades, plus a wide 3-bay horizontal lattice window in the 1st-floor central bay.
+#   - Roof (z = 9.45 .. 12.15 m): Deep straight-eaved wooden soffit with exposed rafter tails bridging the
+#     recessed central bay, exact planar Alaturka terracotta hipped roof with full tile ribs across all
+#     four slopes, mahya ridge tiles, and four tall white-plastered masonry chimneys.
+
+units("m")
+
+# === 1:1 Real-World Master Elevations (meters above ground datum z = 0.00) ===
+z_base  = 0.00    # Building footprint datum (z = 0.00 for unified map placement)
+z_pl    = 0.42    # Low rubble-stone curb under front vertical timber slats
+z_f1    = 3.40    # 1st Upper Floor (1. Kat) cumba soffit level
+z_f2    = 6.45    # 2nd Upper Floor (2. Kat) belt cornice level
+z_eave  = 9.45    # Deep roof eave soffit level
+z_ridge = 12.15   # Main hipped roof ridge elevation
+
+# === Geometry Helpers ===
+def rect_pts(x0, y0, x1, y1) = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+# Standard shuttered window frame + sill + lintel + lower balustrade spindles (facing -Y)
+# Opening: 0.86 m wide x 1.42 m high
+def win_frame_y(w, h) = (
+  box(w + 0.14, 0.12, h + 0.14)
+  | cut(box(w - 0.02, 0.28, h - 0.02))
+  | add(box(w + 0.20, 0.18, 0.06, at=(0, -0.03, -h / 2 - 0.05)))
+  | add(box(w + 0.20, 0.18, 0.06, at=(0, -0.03,  h / 2 + 0.05)))
+  | add(box(w - 0.02, 0.05, 0.04, at=(0, -0.02, -h * 0.16)))
+  | add(box(0.04, 0.05, h * 0.64, at=(0, -0.02,  h * 0.17)))
+  | add(box(w - 0.02, 0.05, 0.04, at=(0, -0.02,  h * 0.17)))
+  | add(box(0.035, 0.04, h * 0.32, at=(-w * 0.28, -0.04, -h * 0.33)))
+  | add(box(0.035, 0.04, h * 0.32, at=(-w * 0.09, -0.04, -h * 0.33)))
+  | add(box(0.035, 0.04, h * 0.32, at=( w * 0.09, -0.04, -h * 0.33)))
+  | add(box(0.035, 0.04, h * 0.32, at=( w * 0.28, -0.04, -h * 0.33)))
+)
+
+# Open pair of wooden shutters angled outward ~54 deg (facing -Y)
+def win_shutters_y(w, h) = (
+  (box(0.40, 0.045, h) | rot(0, 0, -54) | move(-w / 2 - 0.16, -0.20, 0))
+  | add(box(0.40, 0.045, h) | rot(0, 0,  54) | move( w / 2 + 0.16, -0.20, 0))
+)
+
+# Upper sheer curtain insert for each window (facing -Y)
+def win_curtain_y(w, h) = box(w - 0.10, 0.02, h * 0.56, at=(0, 0.00, h * 0.18))
+
+# ==============================================================================
+# 0. DETACHABLE GARDEN TERRACE APRON (z = -0.14 .. 0.00)
+#    (Named 'garden_*' so unified city map hides it via hideNodes: ['^garden_'])
+# ==============================================================================
+garden_stone_terrace = extrude2d(rect_pts(-6.55, -6.30, 6.55, 5.65), -0.14, 0.00)
+  | mat("terrace_stone", color=(0.66, 0.63, 0.57), roughness=0.86)
+
+garden_front_steps = box(2.40, 0.42, 0.14, at=(4.80, -6.48, -0.07))
+  | add(box(2.40, 0.42, 0.14, at=(-4.80, -6.48, -0.07)))
+  | mat("terrace_stone_edge", color=(0.72, 0.69, 0.63), roughness=0.82)
+
+# ==============================================================================
+# 1. GROUND FLOOR (ZEMIN KAT, z = 0.00 .. 3.40 m)
+#    Footprint: x in [-6.15 .. +6.15] (12.30 m), y in [-4.75 .. +5.40] (10.15 m)
+# ==============================================================================
+gf_stone_walls = extrude2d(rect_pts(-6.15, -4.75, 6.15, 5.40), z_base, z_f1)
+  | cut(box(9.50, 0.85, z_f1 - z_pl + 0.10, at=(0.05, -4.55, (z_pl + z_f1) / 2)))
+  | cut(box(1.30, 0.85, z_pl + 0.20, at=(-4.05, -4.55, z_pl / 2)))
+  | cut(box(0.85, 1.00, 1.20, at=(-6.05, -2.10, 1.85)))
+  | cut(box(0.85, 1.00, 1.20, at=(-6.05,  1.20, 1.85)))
+  | cut(box(0.85, 1.00, 1.20, at=( 6.05, -1.80, 1.85)))
+  | cut(box(0.85, 1.00, 1.20, at=( 6.05,  1.50, 1.85)))
+  | cut(box(1.10, 0.85, 1.20, at=(-3.00,  5.30, 1.85)))
+  | cut(box(1.10, 0.85, 1.20, at=( 3.00,  5.30, 1.85)))
+  | mat("rubble_stone_wall", color=(0.60, 0.56, 0.49), roughness=0.90)
+
+# Horizontal timber tie-beams (ahsap hatil) embedded along stone piers & side walls
+_gf_hatil_side = box(12.36, 10.21, 0.11)
+  | cut(box(11.90, 9.75, 0.25))
+  | mat("dark_timber_beam", color=(0.21, 0.14, 0.09), roughness=0.78)
+inst(_gf_hatil_side, at=[(0, 0.325, 0.95), (0, 0.325, 1.95), (0, 0.325, 2.95)], name="gf_stone_hatil_courses")
+
+# Textured stone quoin/course relief patches on the front piers & low curb
+_stone_patch_a = box(0.46, 0.04, 0.18) | mat("stone_course_light", color=(0.70, 0.66, 0.58), roughness=0.90)
+_stone_patch_b = box(0.52, 0.04, 0.16) | mat("stone_course_dark",  color=(0.48, 0.44, 0.38), roughness=0.92)
+inst(_stone_patch_a, at=[
+  (-5.78, -4.76, 0.62), (-5.12, -4.76, 1.18), (-5.65, -4.76, 1.68), (-5.18, -4.76, 2.25), (-5.72, -4.76, 2.74),
+  ( 5.18, -4.76, 0.58), ( 5.75, -4.76, 1.22), ( 5.22, -4.76, 1.72), ( 5.70, -4.76, 2.30), ( 5.26, -4.76, 2.72),
+  (-2.60, -4.76, 0.20), (-0.80, -4.76, 0.22), ( 1.10, -4.76, 0.18), ( 3.10, -4.76, 0.22), ( 4.40, -4.76, 0.20)
+], name="gf_front_stone_accents_a")
+inst(_stone_patch_b, at=[
+  (-5.22, -4.76, 0.72), (-5.74, -4.76, 1.38), (-5.20, -4.76, 2.52),
+  ( 5.72, -4.76, 0.74), ( 5.20, -4.76, 1.42), ( 5.76, -4.76, 2.50),
+  (-1.80, -4.76, 0.20), ( 0.20, -4.76, 0.21), ( 2.20, -4.76, 0.19)
+], name="gf_front_stone_accents_b")
+
+# Dark interior backing behind the ground-floor vertical timber slatted facade & windows
+gf_interior_backing = box(11.60, 9.60, z_f1 - 0.16, at=(0, 0.32, z_f1 / 2))
+  | mat("gf_dark_interior", color=(0.10, 0.09, 0.08), roughness=0.85)
+
+# Left ground-floor recessed wooden entrance door + transom + portal frame (x = -4.05, y = -4.65)
+gf_door_portal = box(1.36, 0.16, 2.38, at=(-4.05, -4.68, 1.19))
+  | cut(box(1.14, 0.30, 2.22, at=(-4.05, -4.68, 1.11)))
+  | add(box(1.12, 0.08, 2.00, at=(-4.05, -4.42, 1.00)))
+  | mat("dark_timber_beam", color=(0.20, 0.13, 0.09), roughness=0.76)
+
+# Broad Vertical Wooden Slatted Ground-Floor Facade (ahsap dikey citali parmaklik)
+gf_slat_rails = box(9.52, 0.12, 0.12, at=(0.03, -4.68, z_pl + 0.06))
+  | add(box(9.52, 0.12, 0.11, at=(0.03, -4.68, 2.48)))
+  | add(box(9.52, 0.12, 0.14, at=(0.03, -4.68, z_f1 - 0.07)))
+  | add(box(0.16, 0.16, z_f1 - z_pl, at=(-3.36, -4.68, (z_pl + z_f1) / 2)))
+  | add(box(0.16, 0.16, z_f1 - z_pl, at=(-1.12, -4.68, (z_pl + z_f1) / 2)))
+  | add(box(0.16, 0.16, z_f1 - z_pl, at=( 1.82, -4.68, (z_pl + z_f1) / 2)))
+  | add(box(0.16, 0.16, z_f1 - z_pl, at=( 4.72, -4.68, (z_pl + z_f1) / 2)))
+  | mat("dark_timber_beam", color=(0.22, 0.14, 0.09), roughness=0.76)
+
+# Warm chestnut vertical timber slats across x = -3.28 .. +4.64 (spaced 0.22 m)
+_slat_tall = box(0.068, 0.068, z_f1 - z_pl - 0.12, z0=z_pl + 0.06)
+  | mat("warm_slat_timber", color=(0.38, 0.25, 0.17), roughness=0.72)
+inst(_slat_tall, at=[(-3.20 + i * 0.22, -4.67, 0) for i in range(36)], name="gf_front_vertical_slats")
+
+_slat_top = box(0.068, 0.068, 0.88, z0=2.48)
+  | mat("warm_slat_timber", color=(0.38, 0.25, 0.17), roughness=0.72)
+inst(_slat_top, at=[(-4.58 + i * 0.21, -4.67, 0) for i in range(6)], name="gf_door_transom_slats")
+
+# Ground-floor side & rear wrought-iron barred windows
+_gf_iron_bar_x = (
+  box(0.08, 1.04, 1.24)
+  | cut(box(0.24, 0.90, 1.10))
+  | add(box(0.03, 0.90, 0.03, at=(0, 0, -0.25)))
+  | add(box(0.03, 0.90, 0.03, at=(0, 0,  0.25)))
+  | add(box(0.03, 0.03, 1.10, at=(0, -0.24, 0)))
+  | add(box(0.03, 0.03, 1.10, at=(0,  0.00, 0)))
+  | add(box(0.03, 0.03, 1.10, at=(0,  0.24, 0)))
+  | mat("dark_wrought_iron", color=(0.17, 0.17, 0.18), metallic=0.65, roughness=0.45)
+)
+inst(_gf_iron_bar_x, at=[
+  (-6.14, -2.10, 1.85), (-6.14, 1.20, 1.85), (6.14, -1.80, 1.85), (6.14, 1.50, 1.85)
+], name="gf_side_grilles")
+
+_gf_iron_bar_y = _gf_iron_bar_x | rot(0, 0, 90)
+inst(_gf_iron_bar_y, at=[(-3.00, 5.39, 1.85), (3.00, 5.39, 1.85)], name="gf_rear_grilles")
+
+# ==============================================================================
+# 2. UPPER FLOORS (1. KAT z = 3.40 .. 6.45 m & 2. Kat z = 6.45 .. 9.45 m)
+#    Double Flanking Front Cumbas + Recessed Central Bay + Stepped Side Wings
+# ==============================================================================
+_upper_poly = [
+  (-6.80, -5.80), (-2.20, -5.80), (-2.20, -4.95), (2.20, -4.95),
+  ( 2.20, -5.80), ( 6.80, -5.80), ( 6.80,  0.40), (6.25,  0.40),
+  ( 6.25,  5.60), (-6.25,  5.60), (-6.25,  0.40), (-6.80, 0.40)
+]
+
+_wcut_y = box(0.86, 0.70, 1.42)
+_wcut_y_sm = box(0.78, 0.70, 1.38)
+_wcut_x = box(0.70, 0.86, 1.42)
+_wcut_mid_wide = box(2.60, 0.70, 1.06)
+
+z_w1 = 4.98   # 1. Kat window center Z
+z_w2 = 8.00   # 2. Kat window center Z
+
+upper_plaster_mass = extrude2d(_upper_poly, z_f1, z_eave)
+  | cut(_wcut_y, at=[
+      (-5.86, -5.75, z_w1), (-4.50, -5.75, z_w1), (-3.14, -5.75, z_w1),
+      (-5.86, -5.75, z_w2), (-4.50, -5.75, z_w2), (-3.14, -5.75, z_w2)
+    ])
+  | cut(_wcut_y, at=[
+      (3.14, -5.75, z_w1), (4.50, -5.75, z_w1), (5.86, -5.75, z_w1),
+      (3.14, -5.75, z_w2), (4.50, -5.75, z_w2), (5.86, -5.75, z_w2)
+    ])
+  | cut(_wcut_mid_wide, at=(0.00, -4.90, z_w1 - 0.04))
+  | cut(_wcut_y_sm, at=[(-1.22, -4.90, z_w2), (0.00, -4.90, z_w2), (1.22, -4.90, z_w2)])
+  | cut(_wcut_x, at=[(-2.20, -5.36, z_w1), (-2.20, -5.36, z_w2), (2.20, -5.36, z_w1), (2.20, -5.36, z_w2)])
+  | cut(_wcut_x, at=[
+      (-6.75, -4.35, z_w1), (-6.75, -2.75, z_w1), (-6.75, -1.15, z_w1),
+      (-6.75, -4.35, z_w2), (-6.75, -2.75, z_w2), (-6.75, -1.15, z_w2),
+      (-6.20,  1.65, z_w1), (-6.20,  3.10, z_w1), (-6.20,  4.55, z_w1),
+      (-6.20,  1.65, z_w2), (-6.20,  3.10, z_w2), (-6.20,  4.55, z_w2)
+    ])
+  | cut(_wcut_x, at=[
+      (6.75, -4.35, z_w1), (6.75, -2.75, z_w1), (6.75, -1.15, z_w1),
+      (6.75, -4.35, z_w2), (6.75, -2.75, z_w2), (6.75, -1.15, z_w2),
+      (6.20,  1.65, z_w1), (6.20,  3.10, z_w1), (6.20,  4.55, z_w1),
+      (6.20,  1.65, z_w2), (6.20,  3.10, z_w2), (6.20,  4.55, z_w2)
+    ])
+  | cut(_wcut_y, at=[
+      (-4.20, 5.55, z_w1), (-1.40, 5.55, z_w1), (1.40, 5.55, z_w1), (4.20, 5.55, z_w1),
+      (-4.20, 5.55, z_w2), (-1.40, 5.55, z_w2), (1.40, 5.55, z_w2), (4.20, 5.55, z_w2)
+    ])
+  | mat("lime_plaster_white", color=(0.94, 0.92, 0.87), roughness=0.84)
+
+_upper_inner = [
+  (-6.50, -5.50), (-2.48, -5.50), (-2.48, -4.65), (2.48, -4.65),
+  ( 2.48, -5.50), ( 6.50, -5.50), ( 6.50,  0.15), (5.95,  0.15),
+  ( 5.95,  5.30), (-5.95,  5.30), (-5.95,  0.15), (-6.50, 0.15)
+]
+upper_glass_core = extrude2d(_upper_inner, z_f1 + 0.18, z_eave - 0.18)
+  | mat("window_glass_dark", color=(0.15, 0.21, 0.26), metallic=0.22, roughness=0.14)
+
+# ==============================================================================
+# 3. DARK TIMBER FRAMING (HATIL, KAT SILMESI, KOSE DIKMELERI) & CUMBA BRACKETS
+# ==============================================================================
+_belt_outer = [
+  (-6.86, -5.86), (-2.14, -5.86), (-2.14, -5.01), (2.14, -5.01),
+  ( 2.14, -5.86), ( 6.86, -5.86), ( 6.86,  0.46), (6.31,  0.46),
+  ( 6.31,  5.66), (-6.31,  5.66), (-6.31,  0.46), (-6.86, 0.46)
+]
+_belt_inner = [
+  (-6.70, -5.70), (-2.30, -5.70), (-2.30, -4.85), (2.30, -4.85),
+  ( 2.30, -5.70), ( 6.70, -5.70), ( 6.70,  0.30), (6.15,  0.30),
+  ( 6.15,  5.50), (-6.15,  5.50), (-6.15,  0.30), (-6.70, 0.30)
+]
+
+upper_timber_belts = extrude2d(_belt_outer, z_f1 - 0.04, z_f1 + 0.16, holes=[_belt_inner])
+  | add(extrude2d(_belt_outer, z_f2 - 0.08, z_f2 + 0.10, holes=[_belt_inner]))
+  | add(extrude2d(_belt_outer, z_eave - 0.14, z_eave + 0.02, holes=[_belt_inner]))
+  | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.76)
+
+cumba_soffits = extrude2d(_upper_poly, z_f1 - 0.05, z_f1 + 0.02)
+  | cut(box(12.10, 9.95, 0.30, at=(0, 0.32, z_f1 - 0.02)))
+  | mat("eave_soffit_dark", color=(0.16, 0.11, 0.08), roughness=0.84)
+
+_vpost = box(0.14, 0.14, z_eave - z_f1, z0=z_f1)
+  | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.76)
+inst(_vpost, at=[
+  (-6.79, -5.79, 0), (-2.21, -5.79, 0), (-2.21, -4.96, 0),
+  ( 2.21, -4.96, 0), ( 2.21, -5.79, 0), ( 6.79, -5.79, 0),
+  (-6.79,  0.39, 0), (-6.26,  0.39, 0), (-6.26,  5.59, 0),
+  ( 6.79,  0.39, 0), ( 6.26,  0.39, 0), ( 6.26,  5.59, 0)
+], name="upper_corner_posts")
+
+# Horizontal timber wall-plate beams (yastik kirisi) supporting the base of diagonal cumba brackets
+cumba_wall_plates = box(1.30, 0.14, 0.14, at=(-5.50, -4.78, z_f1 - 0.94))
+  | add(box(1.30, 0.14, 0.14, at=( 5.50, -4.78, z_f1 - 0.94)))
+  | add(box(0.14, 5.10, 0.14, at=(-6.18, -2.25, z_f1 - 0.72)))
+  | add(box(0.14, 5.10, 0.14, at=( 6.18, -2.25, z_f1 - 0.72)))
+  | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.78)
+
+# Diagonal Under-Cumba Timber Brackets (Elibogrunde / Payanda)
+_brace_y = loft([
+  ( 0.00, [(-0.05, -0.92), (0.05, -0.92), (0.05, -0.76), (-0.05, -0.76)]),
+  (-0.50, [(-0.05, -0.50), (0.05, -0.50), (0.05, -0.32), (-0.05, -0.32)]),
+  (-1.01, [(-0.05, -0.09), (0.05, -0.09), (0.05,  0.02), (-0.05,  0.02)])
+], segs=8)
+  | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.78)
+
+inst(_brace_y, at=[
+  (-6.05, -4.75, z_f1), (-5.42, -4.75, z_f1), (-4.79, -4.75, z_f1), (-4.16, -4.75, z_f1),
+  (-3.53, -4.75, z_f1), (-2.90, -4.75, z_f1), (-2.28, -4.75, z_f1),
+  ( 2.28, -4.75, z_f1), ( 2.90, -4.75, z_f1), ( 3.53, -4.75, z_f1), ( 4.16, -4.75, z_f1),
+  ( 4.79, -4.75, z_f1), ( 5.42, -4.75, z_f1), ( 6.05, -4.75, z_f1)
+], name="cumba_braces_front")
+
+_brace_side = loft([
+  ( 0.00, [(-0.05, -0.78), (0.05, -0.78), (0.05, -0.64), (-0.05, -0.64)]),
+  (-0.32, [(-0.05, -0.44), (0.05, -0.44), (0.05, -0.28), (-0.05, -0.28)]),
+  (-0.64, [(-0.05, -0.09), (0.05, -0.09), (0.05,  0.02), (-0.05,  0.02)])
+], segs=8)
+  | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.78)
+
+_brace_left  = _brace_side | rot(0, 0, -90)
+_brace_right = _brace_side | rot(0, 0,  90)
+
+inst(_brace_left, at=[
+  (-6.15, -4.65, z_f1), (-6.15, -3.75, z_f1), (-6.15, -2.85, z_f1),
+  (-6.15, -1.95, z_f1), (-6.15, -1.05, z_f1), (-6.15, -0.15, z_f1)
+], name="cumba_braces_left")
+
+inst(_brace_right, at=[
+  (6.15, -4.65, z_f1), (6.15, -3.75, z_f1), (6.15, -2.85, z_f1),
+  (6.15, -1.95, z_f1), (6.15, -1.05, z_f1), (6.15, -0.15, z_f1)
+], name="cumba_braces_right")
+
+# ==============================================================================
+# 4. ALL UPPER-FLOOR WINDOWS, OPEN WOODEN SHUTTERS & SHEER CURTAINS
+# ==============================================================================
+_wf_std   = win_frame_y(0.86, 1.42) | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.74)
+_ws_std   = win_shutters_y(0.86, 1.42) | mat("shutter_walnut", color=(0.28, 0.18, 0.12), roughness=0.70)
+_wcur_std = win_curtain_y(0.86, 1.42) | mat("curtain_cream", color=(0.88, 0.86, 0.80), roughness=0.78)
+
+_wf_sm    = win_frame_y(0.78, 1.38) | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.74)
+_ws_sm    = win_shutters_y(0.78, 1.38) | mat("shutter_walnut", color=(0.28, 0.18, 0.12), roughness=0.70)
+_wcur_sm  = win_curtain_y(0.78, 1.38) | mat("curtain_cream", color=(0.88, 0.86, 0.80), roughness=0.78)
+
+# Front Flanking Cumba Shuttered Windows (12 windows total)
+_front_cumba_wpts = [
+  (-5.86, -5.80, z_w1), (-4.50, -5.80, z_w1), (-3.14, -5.80, z_w1),
+  (-5.86, -5.80, z_w2), (-4.50, -5.80, z_w2), (-3.14, -5.80, z_w2),
+  ( 3.14, -5.80, z_w1), ( 4.50, -5.80, z_w1), ( 5.86, -5.80, z_w1),
+  ( 3.14, -5.80, z_w2), ( 4.50, -5.80, z_w2), ( 5.86, -5.80, z_w2)
+]
+inst(_wf_std,   at=_front_cumba_wpts, name="front_cumba_win_frames")
+inst(_ws_std,   at=_front_cumba_wpts, name="front_cumba_shutters")
+inst(_wcur_std, at=_front_cumba_wpts, name="front_cumba_curtains")
+
+# Central Recessed Bay 2. Kat 3 Shuttered Windows
+_front_mid_top_wpts = [(-1.22, -4.95, z_w2), (0.00, -4.95, z_w2), (1.22, -4.95, z_w2)]
+inst(_wf_sm,   at=_front_mid_top_wpts, name="front_mid_win_frames")
+inst(_ws_sm,   at=_front_mid_top_wpts, name="front_mid_shutters")
+inst(_wcur_sm, at=_front_mid_top_wpts, name="front_mid_curtains")
+
+# Central Recessed Bay 1. Kat Wide 3-Light Horizontal Window (no shutters, dark lattice mullions)
+front_mid_wide_win = (
+  box(2.74, 0.14, 1.18, at=(0, -4.95, z_w1 - 0.04))
+  | cut(box(2.56, 0.30, 1.02, at=(0, -4.95, z_w1 - 0.04)))
+  | add(box(0.06, 0.08, 1.02, at=(-0.44, -4.95, z_w1 - 0.04)))
+  | add(box(0.06, 0.08, 1.02, at=( 0.44, -4.95, z_w1 - 0.04)))
+  | add(box(2.58, 0.08, 0.06, at=( 0.00, -4.95, z_w1 + 0.16)))
+  | add(box(2.78, 0.18, 0.06, at=( 0.00, -4.97, z_w1 - 0.60)))
+  | mat("dark_timber_beam", color=(0.19, 0.12, 0.08), roughness=0.74)
+)
+
+# Inner Cheek Windows facing into central bay
+_wf_cheek_l   = _wf_sm   | rot(0, 0,  90)
+_ws_cheek_l   = _ws_sm   | rot(0, 0,  90)
+_wf_cheek_r   = _wf_sm   | rot(0, 0, -90)
+_ws_cheek_r   = _ws_sm   | rot(0, 0, -90)
+inst(_wf_cheek_l, at=[(-2.20, -5.36, z_w1), (-2.20, -5.36, z_w2)], name="inner_cheek_l_frames")
+inst(_ws_cheek_l, at=[(-2.20, -5.36, z_w1), (-2.20, -5.36, z_w2)], name="inner_cheek_l_shutters")
+inst(_wf_cheek_r, at=[( 2.20, -5.36, z_w1), ( 2.20, -5.36, z_w2)], name="inner_cheek_r_frames")
+inst(_ws_cheek_r, at=[( 2.20, -5.36, z_w1), ( 2.20, -5.36, z_w2)], name="inner_cheek_r_shutters")
+
+# Left Facade (-X) Windows & Open Shutters (12 windows)
+_wf_left   = _wf_std   | rot(0, 0, -90)
+_ws_left   = _ws_std   | rot(0, 0, -90)
+_wcur_left = _wcur_std | rot(0, 0, -90)
+_left_wpts = [
+  (-6.80, -4.35, z_w1), (-6.80, -2.75, z_w1), (-6.80, -1.15, z_w1),
+  (-6.80, -4.35, z_w2), (-6.80, -2.75, z_w2), (-6.80, -1.15, z_w2),
+  (-6.25,  1.65, z_w1), (-6.25,  3.10, z_w1), (-6.25,  4.55, z_w1),
+  (-6.25,  1.65, z_w2), (-6.25,  3.10, z_w2), (-6.25,  4.55, z_w2)
+]
+inst(_wf_left,   at=_left_wpts, name="left_win_frames")
+inst(_ws_left,   at=_left_wpts, name="left_win_shutters")
+inst(_wcur_left, at=_left_wpts, name="left_win_curtains")
+
+# Right Facade (+X) Windows & Open Shutters (12 windows)
+_wf_right   = _wf_std   | rot(0, 0, 90)
+_ws_right   = _ws_std   | rot(0, 0, 90)
+_wcur_right = _wcur_std | rot(0, 0, 90)
+_right_wpts = [
+  (6.80, -4.35, z_w1), (6.80, -2.75, z_w1), (6.80, -1.15, z_w1),
+  (6.80, -4.35, z_w2), (6.80, -2.75, z_w2), (6.80, -1.15, z_w2),
+  (6.25,  1.65, z_w1), (6.25,  3.10, z_w1), (6.25,  4.55, z_w1),
+  (6.25,  1.65, z_w2), (6.25,  3.10, z_w2), (6.25,  4.55, z_w2)
+]
+inst(_wf_right,   at=_right_wpts, name="right_win_frames")
+inst(_ws_right,   at=_right_wpts, name="right_win_shutters")
+inst(_wcur_right, at=_right_wpts, name="right_win_curtains")
+
+# Rear Facade (+Y) Windows (8 windows)
+_wf_rear   = _wf_std   | rot(0, 0, 180)
+_ws_rear   = _ws_std   | rot(0, 0, 180)
+_wcur_rear = _wcur_std | rot(0, 0, 180)
+_rear_wpts = [
+  (-4.20, 5.60, z_w1), (-1.40, 5.60, z_w1), (1.40, 5.60, z_w1), (4.20, 5.60, z_w1),
+  (-4.20, 5.60, z_w2), (-1.40, 5.60, z_w2), (1.40, 5.60, z_w2), (4.20, 5.60, z_w2)
+]
+inst(_wf_rear,   at=_rear_wpts, name="rear_win_frames")
+inst(_ws_rear,   at=_rear_wpts, name="rear_win_shutters")
+inst(_wcur_rear, at=_rear_wpts, name="rear_win_curtains")
+
+# ==============================================================================
+# 5. DEEP WOODEN EAVE SOFFIT, EXPOSED RAFTER TAILS, PLANAR ALATURKA HIPPED ROOF
+#    AND FOUR WHITE-PLASTERED CHIMNEYS
+# ==============================================================================
+# Broad straight-line wooden eave soffit bridging across the entire building (15.30 x 13.10 m)
+_eave_outer_rect = rect_pts(-7.65, -6.65, 7.65, 6.45)
+_eave_fascia_in  = rect_pts(-7.53, -6.53, 7.53, 6.33)
+
+roof_eave_soffit = extrude2d(_eave_outer_rect, z_eave - 0.02, z_eave + 0.14)
+  | mat("eave_soffit_dark", color=(0.15, 0.10, 0.07), roughness=0.84)
+
+roof_eave_fascia = extrude2d(_eave_outer_rect, z_eave + 0.04, z_eave + 0.19, holes=[_eave_fascia_in])
+  | mat("dark_timber_beam", color=(0.20, 0.13, 0.09), roughness=0.76)
+
+# Exposed wooden eave rafter tails (sacak mertekleri) under front, rear, and side eaves
+_rafter_y = box(0.07, 1.72, 0.11) | mat("dark_timber_beam", color=(0.18, 0.12, 0.08), roughness=0.80)
+inst(_rafter_y, at=[(-7.20 + i * 0.60, -5.76, z_eave - 0.06) for i in range(25)], name="eave_rafters_front")
+inst(_rafter_y, at=[(-7.20 + i * 0.60,  5.58, z_eave - 0.06) for i in range(25)], name="eave_rafters_rear")
+
+_rafter_x = box(1.38, 0.07, 0.11) | mat("dark_timber_beam", color=(0.18, 0.12, 0.08), roughness=0.80)
+inst(_rafter_x, at=[(-6.94, -6.00 + i * 0.60, z_eave - 0.06) for i in range(21)], name="eave_rafters_left")
+inst(_rafter_x, at=[( 6.94, -6.00 + i * 0.60, z_eave - 0.06) for i in range(21)], name="eave_rafters_right")
+
+# Exact Planar Alaturka Terracotta Hipped Roof (all 4 slopes identical pitch = 21.56 deg)
+# Built via exact 4-slope cuts so all 4 corners meet the eave corners sharply without loft rounding
+roof_hipped_body = box(15.30, 13.10, 2.60, at=(0, -0.10, z_eave + 0.12 + 1.30))
+  | cut(box(22, 16, 8, at=(0, 0, 4)) | rot( 21.56, 0, 0) | move(0, -6.65, z_eave + 0.12))
+  | cut(box(22, 16, 8, at=(0, 0, 4)) | rot(-21.56, 0, 0) | move(0,  6.45, z_eave + 0.12))
+  | cut(box(16, 22, 8, at=(0, 0, 4)) | rot(0, -21.56, 0) | move(-7.65, -0.10, z_eave + 0.12))
+  | cut(box(16, 22, 8, at=(0, 0, 4)) | rot(0,  21.56, 0) | move( 7.65, -0.10, z_eave + 0.12))
+  | mat("alaturka_roof_tile", color=(0.62, 0.39, 0.26), roughness=0.78)
+
+# Full-coverage Alaturka clay tile rib courses cleanly trimmed to each of the 4 planar roof trapezoids/triangles
+# Pitch angle: atan(2.58 / 6.53) = 21.56 deg; slope length = hypot(6.53, 2.58) = 7.02 m
+_rib_mask_front = extrude2d(rect_pts(-10, -10, 10, 10), 8.5, 13.5, holes=[[(-7.50, -6.52), (7.50, -6.52), (1.08, -0.16), (-1.08, -0.16)]])
+_rib_mask_rear  = extrude2d(rect_pts(-10, -10, 10, 10), 8.5, 13.5, holes=[[(-7.50,  6.32), (7.50,  6.32), (1.08, -0.04), (-1.08, -0.04)]])
+_rib_mask_left  = extrude2d(rect_pts(-10, -10, 10, 10), 8.5, 13.5, holes=[[(-7.52, -6.50), (-7.52, 6.30), (-1.16, -0.08), (-1.16, -0.12)]])
+_rib_mask_right = extrude2d(rect_pts(-10, -10, 10, 10), 8.5, 13.5, holes=[[( 7.52, -6.50), ( 7.52, 6.30), ( 1.16, -0.08), ( 1.16, -0.12)]])
+
+_raw_ribs_front = box(0.08, 7.00, 0.06) | rot( 21.56, 0, 0) | move(-7.20, -3.385, 10.89) | array(41, (0.36, 0, 0))
+_raw_ribs_rear  = box(0.08, 7.00, 0.06) | rot(-21.56, 0, 0) | move(-7.20,  3.185, 10.89) | array(41, (0.36, 0, 0))
+_raw_ribs_left  = box(7.00, 0.08, 0.06) | rot(0, -21.56, 0) | move(-4.385, -6.12, 10.89) | array(35, (0, 0.36, 0))
+_raw_ribs_right = box(7.00, 0.08, 0.06) | rot(0,  21.56, 0) | move( 4.385, -6.12, 10.89) | array(35, (0, 0.36, 0))
+
+roof_ribs_front = _raw_ribs_front | cut(_rib_mask_front) | mat("alaturka_ridge_tile", color=(0.56, 0.34, 0.22), roughness=0.76)
+roof_ribs_rear  = _raw_ribs_rear  | cut(_rib_mask_rear)  | mat("alaturka_ridge_tile", color=(0.56, 0.34, 0.22), roughness=0.76)
+roof_ribs_left  = _raw_ribs_left  | cut(_rib_mask_left)  | mat("alaturka_ridge_tile", color=(0.56, 0.34, 0.22), roughness=0.76)
+roof_ribs_right = _raw_ribs_right | cut(_rib_mask_right) | mat("alaturka_ridge_tile", color=(0.56, 0.34, 0.22), roughness=0.76)
+
+# Main top horizontal ridge cap (mahya) + 4 hip ridges along exact miter diagonals
+roof_top_ridge = tube([(-1.14, -0.10, z_ridge + 0.03), (1.14, -0.10, z_ridge + 0.03)], r=0.11)
+  | mat("alaturka_ridge_tile", color=(0.50, 0.29, 0.18), roughness=0.74)
+
+roof_hip_sw = tube([(-7.62, -6.62, z_eave + 0.15), (-1.12, -0.10, z_ridge + 0.03)], r=0.10)
+  | mat("alaturka_ridge_tile", color=(0.50, 0.29, 0.18), roughness=0.74)
+roof_hip_se = tube([( 7.62, -6.62, z_eave + 0.15), ( 1.12, -0.10, z_ridge + 0.03)], r=0.10)
+  | mat("alaturka_ridge_tile", color=(0.50, 0.29, 0.18), roughness=0.74)
+roof_hip_nw = tube([(-7.62,  6.42, z_eave + 0.15), (-1.12, -0.10, z_ridge + 0.03)], r=0.10)
+  | mat("alaturka_ridge_tile", color=(0.50, 0.29, 0.18), roughness=0.74)
+roof_hip_ne = tube([( 7.62,  6.42, z_eave + 0.15), ( 1.12, -0.10, z_ridge + 0.03)], r=0.10)
+  | mat("alaturka_ridge_tile", color=(0.50, 0.29, 0.18), roughness=0.74)
+
+# Four tall white-plastered masonry chimneys (matching image_3.png rear roof)
+def white_chimney(h) = (
+  box(0.56, 0.56, h, z0=0)
+  | add(box(0.68, 0.68, 0.12, at=(0, 0, h + 0.05)))
+  | mat("chimney_white_plaster", color=(0.91, 0.89, 0.84), roughness=0.86)
+)
+_chimney_tall = white_chimney(1.85)
+inst(_chimney_tall, at=[
+  (-3.55, 2.35, z_eave + 0.90), (-2.15, 2.65, z_eave + 0.95),
+  (-3.10, 3.65, z_eave + 0.55), (-1.15, 3.60, z_eave + 0.55)
+], name="roof_white_chimneys")
+
+_chimney_cap = box(0.62, 0.62, 0.08) | mat("alaturka_ridge_tile", color=(0.50, 0.29, 0.19), roughness=0.78)
+inst(_chimney_cap, at=[
+  (-3.55, 2.35, z_eave + 2.86), (-2.15, 2.65, z_eave + 2.91),
+  (-3.10, 3.65, z_eave + 2.51), (-1.15, 3.60, z_eave + 2.51)
+], name="roof_chimney_caps")
+
+# Small timber/tile roof hatch dormer near front-right ridge (visible in image_3.png)
+roof_dormer_hatch = box(0.95, 0.85, 0.72, at=(1.05, -1.35, z_ridge - 0.32))
+  | add(box(1.06, 0.96, 0.10, at=(1.05, -1.35, z_ridge + 0.06)))
+  | mat("dark_timber_beam", color=(0.24, 0.16, 0.11), roughness=0.78)
